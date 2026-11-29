@@ -18,6 +18,7 @@ analyzer:
   errors:
     non_constant_identifier_names: ignore
   exclude:
+    - "**/*.g.dart"
     - build/**
     - android/**
     - ios/**

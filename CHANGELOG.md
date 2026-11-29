@@ -1,4 +1,4 @@
-## 0.0.4 - 2026-11-08
+## 0.0.4 - 2026-11-29
 
 ### Added
 
@@ -36,7 +36,7 @@
 
 ### Changed
 
-* Requires nitro ^0.9.1 (regenerated bridges); every Nitro plugin in an app
+* Requires nitro ^0.9.2 (regenerated bridges); every Nitro plugin in an app
   must move to 0.9 together.
 * Works with Flutter 3.29+ (Dart 3.7+); was Dart 3.11+.
 * `startRecording` takes typed named parameters — `codec`, `fileType`,
@@ -57,6 +57,8 @@
 * Frame processor no longer allocates a frame copy per dropped frame (peak
   memory 827 → 372 MB in the heaviest test; avoids iOS memory-limit kills).
 * iOS: crash when a session changed while a worker still read a frame buffer.
+* iOS: pausing and resuming a recording no longer intermittently fails the
+  writer (audio and video timestamps stay in order).
 * iOS: `stopRecording` throws when the writer failed during the recording,
   instead of returning an empty result with no file.
 * iOS: hardware code detectors emit an empty result as soon as they start.
