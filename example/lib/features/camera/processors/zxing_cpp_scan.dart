@@ -66,6 +66,8 @@ CodeResult? _scan(FrameData f, CodeScanKind kind) {
       rowStride: f.effectiveBytesPerRow,
       formats: cpp,
       live: true,
+      // `live` skips the inverted pass; the Dart engine reads light-on-dark.
+      options: const ZxingReaderOptions(tryInvert: true),
       region: (left: win.left, top: win.top, width: win.side, height: win.side),
     );
     if (r != null) {

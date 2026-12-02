@@ -1,3 +1,12 @@
+## 0.0.5 - 2026-12-02
+
+### Changed
+
+* Requires nitro ^0.9.3 (bridges regenerated with nitro_generator 0.9.3).
+* Android: the native library no longer re-exports libc++ symbols or carries
+  libc++'s name demangler, so each ABI's `.so` is smaller. An uncaught C++
+  exception now logs its mangled type name.
+
 ## 0.0.4 - 2026-11-29
 
 ### Added
