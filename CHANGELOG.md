@@ -2,12 +2,14 @@
 
 ### Breaking
 
-* **Split into two packages.** `nitro_camera` is now pure Dart (no Flutter SDK
+* **Split into packages.** `nitro_camera` is now pure Dart (no Flutter SDK
   dependency) so the core runs under Flutter, DartNative or any Dart host. The
   widgets moved to the new `nitro_camera_flutter_ui` package (`CameraPreview`,
   `CameraView`, `package:nitro_camera_flutter_ui/debug.dart` → `CameraFpsGraph`), which
   re-exports the core — Flutter apps swap their import to
-  `package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart`.
+  `package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart`. DartNative apps
+  use the new `nitro_camera_dn_ui` package for the native `CameraPreview` view
+  (Android `TextureView` + iOS `AVSampleBufferDisplayLayer`).
 * `CameraController` no longer extends `ChangeNotifier`; it keeps
   `addListener`/`removeListener`. For `ListenableBuilder` use
   `controller.listenable` (nitro_camera_flutter_ui).

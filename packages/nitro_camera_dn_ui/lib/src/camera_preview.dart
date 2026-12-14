@@ -1,3 +1,5 @@
+import 'dart:ffi';
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:dartnative/dartnative.dart';
@@ -12,6 +14,11 @@ abstract final class NitroCameraDn {
     if (_registered) return;
     _registered = true;
     DartNativeReconciler.registerElementFactory<_PreviewView>(_PreviewElement.new);
+    // Android registers its provider from the plugin's onAttachedToEngine;
+    // iOS pods self-register through this exported @_cdecl symbol.
+    if (Platform.isIOS) {
+      DynamicLibrary.process().lookupFunction<Void Function(), void Function()>('NitroCameraDnUiRegisterProvider')();
+    }
   }
 }
 

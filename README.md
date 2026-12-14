@@ -30,22 +30,25 @@ A high-performance, [vision-camera](https://github.com/mrousavy/react-native-vis
 
 ### 1. Add the dependency
 
-Two packages:
+Three packages:
 
 | Package | Use it for | Depends on Flutter |
 |---|---|---|
 | `nitro_camera` | controller, capture, recording, scanning, frame processing | no — pure Dart (Flutter, DartNative, any Dart host) |
 | `nitro_camera_flutter_ui` | `CameraPreview`, `CameraView`, `controller.listenable`, debug HUD | yes — re-exports `nitro_camera` |
+| `nitro_camera_dn_ui` | DartNative `CameraPreview` (Android + iOS native preview view) | no — DartNative widgets |
 
 ```yaml
 dependencies:
   nitro_camera_flutter_ui: ^0.0.5   # Flutter apps
   # nitro_camera: ^0.0.5    # Dart-only / DartNative: core only
+  # nitro_camera_dn_ui:     # DartNative apps: native CameraPreview widget
 ```
 
 Flutter apps import `package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart` (and
-`package:nitro_camera_flutter_ui/debug.dart` for `CameraFpsGraph`). Requires Dart 3.7+
-(Flutter 3.29+ for the UI package).
+`package:nitro_camera_flutter_ui/debug.dart` for `CameraFpsGraph`). DartNative apps import
+`package:nitro_camera_dn_ui/nitro_camera_dn_ui.dart`. Requires Dart 3.7+ (Flutter 3.29+
+for the Flutter UI package).
 
 ### 2. iOS setup
 
