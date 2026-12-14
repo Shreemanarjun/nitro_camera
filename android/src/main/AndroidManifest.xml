@@ -7,5 +7,15 @@
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
 
-  <application />
+  <application>
+    <!-- Host-agnostic camera-permission prompt host: transparent, internal,
+         returns its result via NitroCameraImpl without relying on host plugin
+         callbacks or activity-pause timing. -->
+    <activity
+      android:name=".PermissionRequestActivity"
+      android:exported="false"
+      android:excludeFromRecents="true"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar"
+      android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|uiMode" />
+  </application>
 </manifest>

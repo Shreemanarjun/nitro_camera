@@ -37,8 +37,18 @@ class CameraController {
 
   @protected
   void notifyListeners() {
+    Object? firstError;
+    StackTrace? firstStack;
     for (final l in List.of(_listeners)) {
-      l();
+      try {
+        l();
+      } catch (e, s) {
+        firstError ??= e;
+        firstStack ??= s;
+      }
+    }
+    if (firstError != null) {
+      Error.throwWithStackTrace(firstError, firstStack ?? StackTrace.current);
     }
   }
 

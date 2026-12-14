@@ -72,6 +72,7 @@ class CameraSession(
     directRequested: Boolean = false,
 ) {
     val textureId: Long = preview.id
+    internal fun usesPreview(surface: PreviewSurface): Boolean = preview === surface
     private val cameraThread = HandlerThread("NitraSession-$textureId").also { it.start() }
     val cameraHandler = Handler(cameraThread.looper)
 

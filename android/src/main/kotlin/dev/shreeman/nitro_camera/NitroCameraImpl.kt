@@ -2,6 +2,7 @@ package dev.shreeman.nitro_camera
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
@@ -28,6 +29,9 @@ import org.json.JSONObject
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import java.util.Collections
+import java.util.IdentityHashMap
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 
@@ -51,13 +55,10 @@ class NitroCameraImpl private constructor(
     override fun onActivityResumed(a: Activity) {
         if (a !== activity) NitroCameraJniBridge.onActivityAttached(a)
         a.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        if (permissionPending != null && permissionPaused) finishPermissionRequest()
         sessions.values.forEach { session -> scope.launch { session.onAppResume(cameraManager) } }
     }
 
-    override fun onActivityPaused(a: Activity) {
-        if (permissionPending != null) permissionPaused = true
-    }
+    override fun onActivityPaused(a: Activity) {}
 
     override fun onActivityStopped(a: Activity) {
         if (a !== activity) return
@@ -78,14 +79,40 @@ class NitroCameraImpl private constructor(
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    // The permission dialog pauses the host activity; its result is read back on
-    // resume, so no host-specific onRequestPermissionsResult plumbing is needed.
-    private var permissionPending: CancellableContinuation<Long>? = null
-    private var permissionPaused = false
+    // Permission requests run in a transparent helper Activity so we receive a
+    // real onRequestPermissionsResult regardless of which host Activity class
+    // (FlutterActivity, DartNativeActivity, …) owns the engine.
+    private val pendingPermissions = ConcurrentHashMap<String, CancellableContinuation<Long>>()
 
-    private fun finishPermissionRequest() {
-        permissionPending?.takeIf { it.isActive }?.resume(getCameraPermissionStatus()) {}
-        permissionPending = null
+    fun handlePermissionResult(token: String, grantResults: IntArray) {
+        val cont = pendingPermissions.remove(token) ?: return
+        val granted = grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED
+        if (cont.isActive) cont.resume(if (granted) 1L else 2L) {}
+    }
+
+    fun cancelPermissionRequest(token: String) {
+        pendingPermissions.remove(token)?.takeIf { it.isActive }?.cancel()
+    }
+
+    private suspend fun requestPermissions(permissions: Array<String>): Long {
+        val act = activity ?: return 0L
+        return withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine { cont ->
+                val token = UUID.randomUUID().toString()
+                pendingPermissions[token] = cont
+                cont.invokeOnCancellation { pendingPermissions.remove(token) }
+                val intent = Intent(act, PermissionRequestActivity::class.java)
+                    .putExtra(PermissionRequestActivity.EXTRA_TOKEN, token)
+                    .putExtra(PermissionRequestActivity.EXTRA_PERMISSIONS, permissions)
+                try {
+                    act.startActivity(intent)
+                } catch (e: Exception) {
+                    pendingPermissions.remove(token)
+                    if (cont.isActive) cont.resume(0L) {}
+                }
+            }
+        }
     }
 
     override fun reset() {
@@ -112,8 +139,53 @@ class NitroCameraImpl private constructor(
         retired.forEach { runCatching { it.releaseTexture() } }
     }
 
+    /// Closes sessions created by previews from a detached UI host and releases
+    /// their preview surfaces without touching other hosts' sessions. Runs off
+    /// the caller's thread so engine detach never blocks on camera teardown.
+    fun releasePreviews(previews: Collection<PreviewSurface>) {
+        if (previews.isEmpty()) return
+        val targets = previews.toList()
+        scope.launch(Dispatchers.IO) {
+            val activeSessions: List<CameraSession>
+            val retiredSessions: List<CameraSession>
+            synchronized(sessionsLock) {
+                releasedPreviews.addAll(targets)
+                val matches = sessions.entries.filter { entry ->
+                    targets.any { entry.value.usesPreview(it) }
+                }
+                activeSessions = matches.map { it.value }
+                for ((id, session) in matches) {
+                    sessions.remove(id, session)
+                    encodedOutputs.remove(id)?.stop()
+                    audioErrors.remove(id)
+                }
+                val retiredMatches = retiredTextures.entries.filter { entry ->
+                    targets.any { entry.value.usesPreview(it) }
+                }
+                retiredSessions = retiredMatches.map { it.value }
+                for ((id, session) in retiredMatches) {
+                    retiredTextures.remove(id, session)
+                }
+            }
+            coroutineScope {
+                activeSessions.map { session ->
+                    async(Dispatchers.IO) { runCatching { session.close() } }
+                }.awaitAll()
+            }
+            // Don't release retired surfaces while an older closeCamera job for
+            // them is still tearing down the hardware.
+            withTimeoutOrNull(3_000) { pendingCloses.values.toList().joinAll() }
+            retiredSessions.forEach { runCatching { it.releaseTexture() } }
+        }
+    }
+
     private val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
     private val sessions = ConcurrentHashMap<Long, CameraSession>()
+    // Previews whose owning UI host detached. Tracked by identity so openCamera
+    // won't install a session after its engine has gone away (and texture ids
+    // can collide across engines).
+    private val releasedPreviews: MutableSet<PreviewSurface> =
+        Collections.newSetFromMap(IdentityHashMap())
     private val encodedOutputs = ConcurrentHashMap<Long, dev.shreeman.nitro_camera.outputs.EncodedOutput>()
     private val sessionsLock = Any()
     // Why a session that asked for audio records without it (vision-camera
@@ -244,22 +316,9 @@ class NitroCameraImpl private constructor(
 
     override suspend fun requestCameraPermission(): Long {
         if (getCameraPermissionStatus() == 1L) return 1L
-        val act = activity ?: return 0L
-        return withContext(Dispatchers.Main) {
-            suspendCancellableCoroutine { cont ->
-                permissionPending = cont
-                permissionPaused = false
-                cont.invokeOnCancellation { permissionPending = null }
-                androidx.core.app.ActivityCompat.requestPermissions(
-                    act,
-                    arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO),
-                    4001
-                )
-                // A permanently denied permission shows no dialog → no pause.
-                // ponytail: fixed 2 s window for the dialog to appear.
-                mainHandler.postDelayed({ if (permissionPending === cont && !permissionPaused) finishPermissionRequest() }, 2_000)
-            }
-        }
+        return requestPermissions(
+            arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+        )
     }
 
     override fun getMicrophonePermissionStatus(): Long {
@@ -268,7 +327,8 @@ class NitroCameraImpl private constructor(
     }
     
     override suspend fun requestMicrophonePermission(): Long {
-        return requestCameraPermission()
+        if (getMicrophonePermissionStatus() == 1L) return 1L
+        return requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO))
     }
 
     override fun getDeviceCount(): Long = getIds().size.toLong()
@@ -508,7 +568,19 @@ class NitroCameraImpl private constructor(
                 session.onEvent = { type, reason, message ->
                     _eventFlow.tryEmit(CameraEvent(type.nativeValue, textureId, reason.nativeValue, message))
                 }
-                synchronized(sessionsLock) { sessions[textureId] = session }
+                val accepted = synchronized(sessionsLock) {
+                    if (releasedPreviews.contains(preview)) {
+                        false
+                    } else {
+                        sessions[textureId] = session
+                        true
+                    }
+                }
+                if (!accepted) {
+                    if (!prewarmAdopted) runCatching { prewarm?.get()?.release() }
+                    runCatching { session.close() }
+                    return@withLock 0L
+                }
 
                 runCatching { prewarm?.get() }.getOrNull()?.let {
                     session.videoOutput.adoptPrewarmed(it)
