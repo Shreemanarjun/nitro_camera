@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/src/processing/frame_processor.dart';
 
 // Handlers must be top-level/static so they can be sent to the worker isolate.

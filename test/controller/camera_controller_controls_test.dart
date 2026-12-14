@@ -1,4 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/native.dart' show PhotoOptions;
 import 'package:nitro_camera/nitro_camera.dart';
 

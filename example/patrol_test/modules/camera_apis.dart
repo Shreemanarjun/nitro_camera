@@ -1,12 +1,11 @@
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' show Color, Rect;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_thumbnail_video/index.dart';
 import 'package:get_thumbnail_video/video_thumbnail.dart';
 import 'package:image/image.dart' as img;
-import 'package:nitro_camera/nitro_camera.dart';
+import 'package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart';
 import 'package:nitro_camera/native.dart'
     show NitroCamera, EncodedOutputStats, DepthFrame;
 import 'package:path_provider/path_provider.dart';
@@ -770,11 +769,7 @@ final class CameraApis extends Module {
   Future<void> verifyOverlayInRecording() async {
     final c = _ctrl;
     c.setOverlay(
-      CameraOverlay()..rect(
-        const Rect.fromLTWH(0, 0, 0.35, 0.35),
-        color: const Color(0xFFFF0000),
-        strokeWidth: 0,
-      ),
+      CameraOverlay()..rect(0, 0, 0.35, 0.35, color: 0xFFFF0000, strokeWidth: 0),
     );
     await pumpFor(const Duration(milliseconds: 500));
     final dir = await getTemporaryDirectory();

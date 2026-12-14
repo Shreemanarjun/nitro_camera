@@ -3,7 +3,7 @@
 // hides it from coverage and stops the test from exercising real construction.
 // ignore_for_file: prefer_const_constructors
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/nitro_camera.dart';
 
 /// Every subclass is constructed at RUNTIME here (no `const`) so the generative

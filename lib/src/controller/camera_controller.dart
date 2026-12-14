@@ -1,9 +1,6 @@
 import 'dart:async';
 import 'dart:convert' show jsonDecode;
-import 'package:flutter/foundation.dart';
-// Flutter 3.29 does not re-export @internal from foundation.
-// ignore: unnecessary_import
-import 'package:meta/meta.dart' show internal;
+import 'package:meta/meta.dart' show internal, protected;
 import '../configuration/configuration.dart';
 import '../models/models.dart';
 import '../nitro_camera.native.dart';
@@ -29,7 +26,22 @@ export '../models/models.dart';
 /// // 4. Render
 /// CameraPreview(controller: controller)
 /// ```
-class CameraController extends ChangeNotifier {
+class CameraController {
+  final List<void Function()> _listeners = [];
+
+  /// Calls [listener] whenever the controller's state changes. (Flutter:
+  /// `controller.listenable` from nitro_camera_flutter_ui is a `Listenable`.)
+  void addListener(void Function() listener) => _listeners.add(listener);
+
+  void removeListener(void Function() listener) => _listeners.remove(listener);
+
+  @protected
+  void notifyListeners() {
+    for (final l in List.of(_listeners)) {
+      l();
+    }
+  }
+
   /// The camera device to open.
   final CameraDeviceInfo device;
 
@@ -435,7 +447,6 @@ class CameraController extends ChangeNotifier {
     }
   }
 
-  @override
   Future<void> dispose() async {
     if (_isDisposed) return;
     _isDisposed = true;
@@ -447,7 +458,7 @@ class CameraController extends ChangeNotifier {
       _sessionClosed = true;
       await _native.closeCamera(tid);
     }
-    super.dispose();
+    _listeners.clear();
   }
 
   // ---- Preview control ----

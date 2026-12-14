@@ -1,4 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/nitro_camera.dart';
 
 CameraDeviceFormat fmt({int w = 1920, int h = 1080, double maxFps = 30}) => CameraDeviceFormat(

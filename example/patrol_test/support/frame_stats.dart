@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:nitro_camera/nitro_camera.dart';
+import 'package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart';
 
 /// Aggregate statistics over a window of camera frames — the basis for
 /// image-level assertions (HDR / low-light dynamic range, "preview isn't

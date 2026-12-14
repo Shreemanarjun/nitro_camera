@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/src/scanner/decoders/code11.dart';
 import 'package:nitro_camera/src/scanner/decoders/industrial_2of5.dart';
 import 'package:nitro_camera/src/scanner/decoders/msi.dart';

@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/src/scanner/decoders/postnet.dart';
 import 'package:nitro_camera/src/scanner/decoders/rm4scc.dart';
 import 'package:nitro_camera/src/scanner/engine/bar_extractor.dart';

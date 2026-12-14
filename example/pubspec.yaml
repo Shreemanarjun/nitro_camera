@@ -38,6 +38,8 @@ dependencies:
     # The example app is bundled with the plugin so we use a path dependency on
     # the parent directory to use the current plugin's version.
     path: ../
+  nitro_camera_flutter_ui:
+    path: ../packages/nitro_camera_flutter_ui
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -131,3 +133,8 @@ patrol:
     package_name: dev.shreeman.nitro_camera_example
   ios:
     bundle_id: dev.shreeman.nitroCameraExample
+
+# nitro_camera_flutter_ui depends on the hosted core; use the local one.
+dependency_overrides:
+  nitro_camera:
+    path: ../

@@ -30,18 +30,22 @@ A high-performance, [vision-camera](https://github.com/mrousavy/react-native-vis
 
 ### 1. Add the dependency
 
+Two packages:
+
+| Package | Use it for | Depends on Flutter |
+|---|---|---|
+| `nitro_camera` | controller, capture, recording, scanning, frame processing | no — pure Dart (Flutter, DartNative, any Dart host) |
+| `nitro_camera_flutter_ui` | `CameraPreview`, `CameraView`, `controller.listenable`, debug HUD | yes — re-exports `nitro_camera` |
+
 ```yaml
 dependencies:
-  nitro_camera: ^0.0.5
+  nitro_camera_flutter_ui: ^0.0.5   # Flutter apps
+  # nitro_camera: ^0.0.5    # Dart-only / DartNative: core only
 ```
 
-Or from the terminal:
-
-```bash
-flutter pub add nitro_camera
-```
-
-Requires Flutter 3.29+ (Dart 3.7+).
+Flutter apps import `package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart` (and
+`package:nitro_camera_flutter_ui/debug.dart` for `CameraFpsGraph`). Requires Dart 3.7+
+(Flutter 3.29+ for the UI package).
 
 ### 2. iOS setup
 
@@ -67,7 +71,7 @@ and merged automatically. Request them at runtime before opening the camera
 
 ```dart
 import 'package:flutter/material.dart';
-import 'package:nitro_camera/nitro_camera.dart';
+import 'package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart';
 
 class CameraScreen extends StatefulWidget {
   const CameraScreen({super.key});
@@ -436,8 +440,8 @@ await controller.stopResizer();
 
 // Overlay — drawn into the preview AND recordings (normalised 0..1 coordinates)
 controller.setOverlay(CameraOverlay()
-  ..rect(const Rect.fromLTWH(0.1, 0.1, 0.3, 0.2), color: Colors.green)
-  ..text('person 92%', at: const Offset(0.1, 0.07), color: Colors.green));
+  ..rect(0.1, 0.1, 0.4, 0.3, color: Colors.green.toARGB32()) // l, t, r, b; ARGB int
+  ..text('person 92%', x: 0.1, y: 0.07, color: Colors.green.toARGB32()));
 controller.setOverlay(null); // clear
 
 // Vendor extensions (Android 12+): night, hdr, bokeh, faceRetouch, auto

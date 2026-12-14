@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/nitro_camera.dart';
 
 /// Test plugin: mean luma of the frame, sampled every `step` pixels.

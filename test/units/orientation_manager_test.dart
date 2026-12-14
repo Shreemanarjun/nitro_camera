@@ -1,5 +1,4 @@
-import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride, TargetPlatform;
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/nitro_camera.dart';
 
 import '../support/fake_nitro_camera.dart';
@@ -179,17 +178,15 @@ void main() {
 
     test('clockwiseDegrees: Android passes through, iOS UIDevice order is mirrored', () {
       for (final d in [0, 90, 180, 270]) {
-        expect(OrientationManager.clockwiseDegrees(d, platform: TargetPlatform.android), d);
+        expect(OrientationManager.clockwiseDegrees(d, ios: false), d);
       }
-      expect(OrientationManager.clockwiseDegrees(0, platform: TargetPlatform.iOS), 0);
-      expect(OrientationManager.clockwiseDegrees(90, platform: TargetPlatform.iOS), 270, reason: 'landscapeLeft = right edge up');
-      expect(OrientationManager.clockwiseDegrees(180, platform: TargetPlatform.iOS), 180);
-      expect(OrientationManager.clockwiseDegrees(270, platform: TargetPlatform.iOS), 90);
+      expect(OrientationManager.clockwiseDegrees(0, ios: true), 0);
+      expect(OrientationManager.clockwiseDegrees(90, ios: true), 270, reason: 'landscapeLeft = right edge up');
+      expect(OrientationManager.clockwiseDegrees(180, ios: true), 180);
+      expect(OrientationManager.clockwiseDegrees(270, ios: true), 90);
     });
 
     test('uiRotationStream counter-rotates the controls and skips repeats', () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final m = OrientationManager(native: fake);
       await m.start();
       final seen = <int>[];

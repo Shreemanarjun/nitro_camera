@@ -1,0 +1,3 @@
+dependency_overrides:
+  nitro_camera:
+    path: ../..

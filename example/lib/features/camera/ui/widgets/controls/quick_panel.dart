@@ -2,7 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:nitro_camera/nitro_camera.dart';
+import 'package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../state/camera_store.dart';

@@ -16,20 +16,20 @@ topics:
 
 environment:
   sdk: ^3.7.0
+  # Only gates the flutter.plugin block for Flutter tooling; pure-Dart hosts
+  # resolve the package without a Flutter SDK.
   flutter: '>=3.29.0'
 
+# Pure Dart: no Flutter SDK dependency, so the core runs under DartNative or
+# any Dart host. Flutter widgets live in packages/nitro_camera_flutter_ui.
 dependencies:
-  flutter:
-    sdk: flutter
   meta: ^1.12.0
   nitro: ^0.9.3
-  plugin_platform_interface: ^2.0.2
   zxing_lib: ^1.1.4
 
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^6.0.0
+  lints: ^6.0.0
+  test: ^1.25.0
   build_runner: ^2.15.1
   nitro_generator: ^0.9.3
 
@@ -57,7 +57,6 @@ flutter:
         package: dev.shreeman.nitro_camera
         ffiPlugin: true
       ios:
-        pluginClass: SwiftNitroCameraPlugin
         ffiPlugin: true
 
   # To add assets to your plugin package, add an assets section, like this:

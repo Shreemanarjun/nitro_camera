@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/src/scanner/decoders/pharmacode.dart';
 import 'package:nitro_camera/src/scanner/decoders/telepen.dart';
 import 'package:nitro_camera/src/scanner/types.dart';

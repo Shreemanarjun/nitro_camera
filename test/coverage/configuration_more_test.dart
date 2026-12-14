@@ -4,7 +4,7 @@
 // silently drop constraints.dart's constructor lines from coverage.
 // ignore_for_file: prefer_const_constructors
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/native.dart' show CameraConfig, FlashModeNativeExt, AutoFocusModeNativeExt, VideoStabilizationModeNativeExt;
 import 'package:nitro_camera/nitro_camera.dart';
 

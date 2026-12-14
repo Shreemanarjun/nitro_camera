@@ -1,5 +1,5 @@
 import 'package:nitro_camera/native.dart';
-import 'package:nitro_camera/nitro_camera.dart';
+import 'package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart';
 
 /// Camera permission (1 = granted, see PermissionStatus) + best back camera.
 /// Returns null with a reason when either is unavailable.

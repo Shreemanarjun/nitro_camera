@@ -5,7 +5,6 @@ import CoreMedia
 import CoreImage
 import QuartzCore
 import Metal
-import Flutter
 
 /// Video-data-output plumbing for one camera session: publishes frames to the
 /// Flutter texture (GPU path), emits CPU frames into the Nitro FFI stream,
@@ -16,7 +15,7 @@ import Flutter
 /// (their sample-buffer callbacks live in Delegates/FrameDelegate.swift and
 /// Delegates/AudioFrameDelegate.swift; here both land on this one object and
 /// audio is routed straight to the VideoRecorder).
-final class FrameOutput: NSObject, FlutterTexture,
+final class FrameOutput: NSObject, NitroCameraPreviewSource,
                          AVCaptureVideoDataOutputSampleBufferDelegate,
                          AVCaptureAudioDataOutputSampleBufferDelegate {
 
@@ -37,13 +36,13 @@ final class FrameOutput: NSObject, FlutterTexture,
         }
     }
 
-    /// Flutter texture id. The FlutterTexture registered with the registry is
-    /// THIS object; the owning CameraSession forwards this id as its own.
+    /// Preview id. The source registered with the preview host is THIS
+    /// object; the owning CameraSession forwards this id as its own.
     var textureId: Int64 = 0
 
     private let device: AVCaptureDevice
     private let frameQueue: DispatchQueue
-    private weak var textureRegistry: FlutterTextureRegistry?
+    private let previewHost: NitroCameraPreviewHost
 
     /// Recording sink — video/audio samples are forwarded on `frameQueue`
     /// (vision-camera's RecorderDelegate hook on their video output).
@@ -94,7 +93,7 @@ final class FrameOutput: NSObject, FlutterTexture,
     }
     private let pixelLock = NSLock()
     // Latched true in teardown() (under pixelLock). Once set, captureOutput must
-    // NOT call textureFrameAvailable — the texture is about to be unregistered,
+    // NOT call previewHost.frameAvailable — the texture is about to be unregistered,
     // and signalling a freed texture crashes FlutterEngine (EXC_BAD_ACCESS).
     private var closed = false
 
@@ -222,10 +221,10 @@ final class FrameOutput: NSObject, FlutterTexture,
 
     init(device: AVCaptureDevice,
          frameQueue: DispatchQueue,
-         textureRegistry: FlutterTextureRegistry) {
+         previewHost: NitroCameraPreviewHost) {
         self.device = device
         self.frameQueue = frameQueue
-        self.textureRegistry = textureRegistry
+        self.previewHost = previewHost
         super.init()
     }
 
@@ -276,7 +275,7 @@ final class FrameOutput: NSObject, FlutterTexture,
         pixelLock.unlock()
     }
 
-    // MARK: - FlutterTexture
+    // MARK: - NitroCameraPreviewSource
 
     public func copyPixelBuffer() -> Unmanaged<CVPixelBuffer>? {
         pixelLock.lock()
@@ -337,9 +336,8 @@ final class FrameOutput: NSObject, FlutterTexture,
         pixelLock.lock()
         if closed { pixelLock.unlock(); return }
         latestPixelBuffer = displayBuffer
-        let reg = textureRegistry
         pixelLock.unlock()
-        reg?.textureFrameAvailable(textureId)
+        previewHost.frameAvailable(textureId)
 
         // Recording path — feed the AVAssetWriter (runs on this same frameQueue).
         // Record the natively-FILTERED frame (wrapped with the original timing)

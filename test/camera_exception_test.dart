@@ -1,4 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/nitro_camera.dart';
 
 /// The 0.0.1 error contract: stable `domain/code` strings, sealed hierarchy

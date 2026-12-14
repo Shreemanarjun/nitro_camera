@@ -1,5 +1,7 @@
-/// nitro_camera — a high-performance, vision-camera-style Flutter camera plugin
-/// built on the Nitro FFI bridge.
+/// nitro_camera — a high-performance, vision-camera-style camera plugin built
+/// on the Nitro FFI bridge. Pure Dart (no Flutter import), so it runs under
+/// Flutter, DartNative or any Dart host; Flutter widgets are in
+/// `package:nitro_camera_flutter_ui`.
 ///
 /// Layered architecture (see `lib/src/`):
 ///  * `nitro_camera.native.dart` + `generated/` — the FFI/native boundary
@@ -10,7 +12,6 @@
 ///  * `configuration/` — declarative config + constraint-based format negotiation.
 ///  * `controller/`    — the imperative + declarative session controller.
 ///  * `processing/`    — isolate-based frame processing.
-///  * `widgets/`       — declarative `CameraView` + `CameraPreview`.
 library;
 
 // Native boundary — CURATED vocabulary only: the enums that are part of the
@@ -69,7 +70,3 @@ export 'src/processing/frame_processor_plugin.dart';
 export 'src/scanner/code_scanner.dart';
 export 'src/scanner/scan_codes_plugin.dart';
 
-// Widgets. (Debug HUDs like the FPS graph live in
-// `package:nitro_camera/debug.dart`.)
-export 'src/widgets/camera_preview.dart';
-export 'src/widgets/camera_view.dart';

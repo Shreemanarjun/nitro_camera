@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nitro_camera/nitro_camera.dart';
+import 'package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart';
 import 'package:nitro_camera_example/features/camera/state/camera_store.dart';
 import 'package:nitro_camera_example/features/camera/ui/widgets/controls/filter_selector.dart';
 import 'package:nitro_camera_example/features/camera/ui/widgets/controls/pro_strip.dart';

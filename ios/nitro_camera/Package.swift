@@ -7,9 +7,6 @@ let package = Package(
   products: [
     .library(name: "nitro-camera", targets: ["nitro_camera"])
   ],
-  dependencies: [
-    .package(name: "FlutterFramework", path: "../FlutterFramework"),
-  ],
   targets: [
     .target(
       name: "NitroCameraCpp",
@@ -22,10 +19,9 @@ let package = Package(
     ),
     .target(
       name: "nitro_camera",
-      dependencies: [
-        "NitroCameraCpp",
-        .product(name: "FlutterFramework", package: "FlutterFramework"),
-      ],
+      // No FlutterFramework dependency: the core also runs under DartNative. Preview
+      // display is a host installed at runtime (Classes/PreviewHost.swift).
+      dependencies: ["NitroCameraCpp"],
       path: "Sources/NitroCamera"
     )
   ]

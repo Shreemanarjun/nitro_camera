@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro/nitro.dart' show nitroZeroCopyPtr;
 import 'package:nitro_camera/nitro_camera.dart';
 

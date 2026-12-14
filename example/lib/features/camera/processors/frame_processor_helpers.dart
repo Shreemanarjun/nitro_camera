@@ -20,7 +20,7 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:nitro_camera/nitro_camera.dart';
+import 'package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart';
 
 import 'frame_processor.dart';
 

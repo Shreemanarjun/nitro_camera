@@ -5,7 +5,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'dart:io' show Platform;
 
 import '../controller/camera_controller.dart';
 import '../nitro_camera.native.dart';
@@ -75,7 +75,7 @@ class OrientationManager {
   /// the phone from portrait. Android's sensor already reports clockwise
   /// (90 = left edge up); iOS reports `UIDeviceOrientation` order, where 90 is
   /// `landscapeLeft` (right edge up, a counter-clockwise turn).
-  static int clockwiseDegrees(int platformDegrees, {TargetPlatform? platform}) => (platform ?? defaultTargetPlatform) == TargetPlatform.iOS ? (360 - platformDegrees) % 360 : platformDegrees % 360;
+  static int clockwiseDegrees(int platformDegrees, {bool? ios}) => (ios ?? Platform.isIOS) ? (360 - platformDegrees) % 360 : platformDegrees % 360;
 
   /// The signed rotation that keeps UI upright relative to the camera output
   /// (vision-camera's `getUIRotation`): `interface − output`, normalised to

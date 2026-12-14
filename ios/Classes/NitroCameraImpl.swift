@@ -1,7 +1,6 @@
 import Foundation
 import AVFoundation
 import Combine
-import Flutter
 import UIKit
 
 /// Real AVFoundation implementation of `HybridNitroCameraProtocol` — a thin
@@ -17,9 +16,17 @@ import UIKit
 /// methods that delegate to throwing session calls swallow errors with `try?`
 /// (the bridge signature can't propagate them).
 @objc(NitroCameraImpl)
-public class NitroCameraImpl: NSObject, HybridNitroCameraProtocol {
+public class NitroCameraImpl: NSObject, HybridNitroCameraProtocol, NitroCameraImplementationProvider {
 
-    private weak var textureRegistry: FlutterTextureRegistry?
+    /// The bridge finds this provider on first use — no plugin class needed.
+    public static func registerNitroCameraImplementation() {
+        NitroCameraRegistry.register(NitroCameraImpl())
+    }
+
+    /// Where previews are displayed (see PreviewHost.swift for the contract).
+    /// Main thread only; read when a camera opens.
+    @objc public static var previewHost: NitroCameraPreviewHost = HeadlessPreviewHost()
+
     /// Active sessions keyed by textureId.
     private var sessions = [Int64: CameraSession]()
     private let sessionsLock = NSLock()
@@ -100,10 +107,6 @@ public class NitroCameraImpl: NSObject, HybridNitroCameraProtocol {
         }
         return observer
     }()
-
-    public init(textureRegistry: FlutterTextureRegistry) {
-        self.textureRegistry = textureRegistry
-    }
 
     // MARK: - Permissions
 
@@ -206,33 +209,24 @@ public class NitroCameraImpl: NSObject, HybridNitroCameraProtocol {
             NSLog("NitroCamera openCamera FAILED: no device with id %@", deviceId)
             throw CameraError.deviceNotFound
         }
-        guard let registry = textureRegistry else {
-            NSLog("NitroCamera openCamera FAILED: texture registry gone")
-            throw CameraError.configurationFailed
-        }
-
-        // Build the session and register its FrameOutput as a Flutter texture
-        // ON the main thread, then ADOPT the id `register()` returns. (The
+        // Build the session and register its FrameOutput with the preview
+        // host ON the main thread, then ADOPT the id `register()` returns. (The
         // previous placeholder/unregister/re-register dance returned a stale
         // texture id to Dart while the live session streamed to a different,
         // unwatched id → permanently black preview.)
         let realSession: CameraSession
         do {
             realSession = try await MainActor.run { () -> CameraSession in
+                let host = NitroCameraImpl.previewHost
                 let s = try CameraSession(
-                    textureId: 0, device: avDevice, textureRegistry: registry,
+                    device: avDevice, previewHost: host,
                     width: width, height: height, fps: fps, enableAudio: enableAudio != 0)
-                s.textureId = registry.register(s.frameOutput)
-                // Flutter's iOS registry hands out id 0 for the FIRST texture,
-                // but 0 is the Dart-side "open failed" sentinel — returning it
-                // makes every first open look failed, and the retry LEAKS this
-                // session (still streaming, still holding the camera), which
-                // then starves heavier reopens (the 4K black-preview report).
-                // Burn id 0 and take a fresh, non-zero id.
-                if s.textureId == 0 {
-                    registry.unregisterTexture(0)
-                    s.textureId = registry.register(s.frameOutput)
-                    NSLog("NitroCamera openCamera: texture id 0 burned — reassigned id %lld", s.textureId)
+                // 0 is the Dart-side "open failed" sentinel; hosts never hand it out.
+                s.textureId = host.register(s.frameOutput)
+                guard s.textureId > 0 else {
+                    NSLog("NitroCamera openCamera FAILED: preview host returned id %lld", s.textureId)
+                    s.close()
+                    throw CameraError.configurationFailed
                 }
                 return s
             }

@@ -1,7 +1,6 @@
 import 'dart:typed_data';
-import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/nitro_camera.dart';
 
 import '../support/fake_nitro_camera.dart';
@@ -27,7 +26,7 @@ void main() {
 
   group('setOverlay', () {
     test('sends the encoded overlay; null clears', () {
-      final o = CameraOverlay()..rect(const Rect.fromLTWH(0, 0, 1, 1), color: const Color(0xFFFFFFFF));
+      final o = CameraOverlay()..rect(0, 0, 1, 1, color: 0xFFFFFFFF);
       c.setOverlay(o);
       expect(fake.argsOf('updateOverlay')![1], o.encode());
       c.setOverlay(null);

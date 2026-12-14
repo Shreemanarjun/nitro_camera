@@ -1,4 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/src/scanner/types.dart';
 
 /// Gap-closing tests for the scanner's public value types: symbology

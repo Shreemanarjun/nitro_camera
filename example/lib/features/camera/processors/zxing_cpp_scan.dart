@@ -1,4 +1,4 @@
-import 'package:nitro_camera/nitro_camera.dart';
+import 'package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dart';
 import 'package:nitro_zxing/nitro_zxing.dart';
 
 /// [CodeScanner] handlers backed by zxing-cpp (`nitro_zxing`) instead of the

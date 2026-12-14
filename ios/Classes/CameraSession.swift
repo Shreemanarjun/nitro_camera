@@ -1,7 +1,6 @@
 import Foundation
 import AVFoundation
 import CoreMedia
-import Flutter
 
 /// Orchestrates one AVCaptureSession for a single open camera: input/output
 /// graph configuration, format negotiation, lifecycle (start/stop/close),
@@ -18,9 +17,9 @@ public class CameraSession: NSObject {
     // MARK: - Public state
 
     public private(set) var device: AVCaptureDevice
-    /// Flutter texture id — forwarded from the registered FlutterTexture
-    /// (`frameOutput`). Settable so the impl can adopt the id returned by
-    /// `registry.register(frameOutput)`.
+    /// Preview id — forwarded from `frameOutput`, the registered preview
+    /// source. Settable so the impl can adopt the id returned by
+    /// `previewHost.register(frameOutput)`.
     public var textureId: Int64 {
         get { frameOutput.textureId }
         set { frameOutput.textureId = newValue }
@@ -45,7 +44,7 @@ public class CameraSession: NSObject {
     private var multiCamInputs: [AVCaptureInput] = []
     private var multiCamOutputs: [AVCaptureOutput] = []
     private var audioOutput: AVCaptureAudioDataOutput?
-    private weak var textureRegistry: FlutterTextureRegistry?
+    private let previewHost: NitroCameraPreviewHost
 
     let sessionQueue: DispatchQueue
     let frameQueue: DispatchQueue
@@ -71,16 +70,15 @@ public class CameraSession: NSObject {
     // MARK: - Init
 
     public init(
-        textureId: Int64,
         device: AVCaptureDevice,
-        textureRegistry: FlutterTextureRegistry,
+        previewHost: NitroCameraPreviewHost,
         width: Int64,
         height: Int64,
         fps: Int64,
         enableAudio: Bool
     ) throws {
         self.device          = device
-        self.textureRegistry = textureRegistry
+        self.previewHost     = previewHost
 
         let multi = MultiCamCoordinator.shared.isEnabled
         let session: AVCaptureSession = multi ? try MultiCamCoordinator.shared.join() : AVCaptureSession()
@@ -90,8 +88,7 @@ public class CameraSession: NSObject {
         let frameQueue   = DispatchQueue(label: "dev.shreeman.nitro_camera.frames",  qos: .userInteractive)
         let frameOutput  = FrameOutput(device: device,
                                        frameQueue: frameQueue,
-                                       textureRegistry: textureRegistry)
-        frameOutput.textureId = textureId
+                                       previewHost: previewHost)
         let recorder = VideoRecorder(device: device,
                                      session: session,
                                      sessionQueue: sessionQueue,
@@ -192,7 +189,7 @@ public class CameraSession: NSObject {
             }
         }
 
-        // Video output (pixel buffers for Flutter texture + frame processor)
+        // Video output (pixel buffers for the preview + frame processor)
         frameOutput.output.setSampleBufferDelegate(frameOutput, queue: frameQueue)
         frameOutput.output.alwaysDiscardsLateVideoFrames = true
         frameOutput.output.videoSettings = [
@@ -616,7 +613,7 @@ public class CameraSession: NSObject {
         // finished BEFORE we unregister the texture below. teardown() detaches
         // the delegate + latches `closed`, but a frame already dispatched here
         // could still be mid-flight; without this barrier it would call
-        // textureFrameAvailable(textureId) on a freed texture →
+        // previewHost.frameAvailable(textureId) on a freed texture →
         // EXC_BAD_ACCESS inside FlutterEngine on the 'frames' queue.
         frameQueue.sync {}
         // Abort any in-flight recording so the writer doesn't outlive the
@@ -626,15 +623,16 @@ public class CameraSession: NSObject {
         // doesn't hang forever when the session is torn down mid-capture.
         photoOutput.cancelPending()
         // Unregister on the MAIN thread. register() runs on MainActor (openCamera),
-        // and Flutter's FlutterTextureRegistry must be mutated on the platform
+        // and hosts (Flutter's FlutterTextureRegistry) must be mutated on the platform
         // thread — unregistering from the FFI thread corrupts the registry, so a
         // LATER textureFrameAvailable derefs freed state (EXC_BAD_ACCESS on the
         // frames queue). The teardown()+frameQueue.sync above already stopped this
         // session's own frames, so a deferred unregister is safe.
-        let reg = textureRegistry
+        let host = previewHost
         let tid = textureId
         NitroCameraOutputs.clear(textureId: tid)
-        DispatchQueue.main.async { reg?.unregisterTexture(tid) }
+        guard tid > 0 else { return } // never registered (open failed)
+        DispatchQueue.main.async { host.unregister(tid) }
     }
 
     // MARK: - Camera controls

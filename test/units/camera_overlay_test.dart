@@ -1,8 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:ui';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/nitro_camera.dart';
 
 /// CameraOverlay's wire form — the layout the native parsers
@@ -17,7 +16,7 @@ void main() {
   });
 
   test('a rect encodes op, ARGB and five float32 values', () {
-    final b = bytes(CameraOverlay()..rect(const Rect.fromLTRB(0.1, 0.2, 0.5, 0.6), color: const Color(0xFF00FF00), strokeWidth: 0.01));
+    final b = bytes(CameraOverlay()..rect(0.1, 0.2, 0.5, 0.6, color: 0xFF00FF00, strokeWidth: 0.01));
     expect(b.getUint8(0), 1);
     expect(b.getUint32(1, Endian.little), 1);
     expect(b.getUint8(5), 0, reason: 'op rect');
@@ -30,7 +29,7 @@ void main() {
   });
 
   test('text carries its UTF-8 bytes after the floats', () {
-    final b = bytes(CameraOverlay()..text('QR ✓', at: const Offset(0.2, 0.3), color: const Color(0x80FFFFFF), size: 0.05));
+    final b = bytes(CameraOverlay()..text('QR ✓', x: 0.2, y: 0.3, color: 0x80FFFFFF, size: 0.05));
     expect(b.getUint8(5), 3, reason: 'op text');
     expect(b.getUint32(6, Endian.little), 0x80FFFFFF);
     final len = b.getUint32(10 + 12, Endian.little);
@@ -40,8 +39,8 @@ void main() {
 
   test('commands keep their order', () {
     final o = CameraOverlay()
-      ..circle(const Offset(0.5, 0.5), 0.1, color: const Color(0xFFFF0000))
-      ..line(Offset.zero, const Offset(1, 1), color: const Color(0xFFFFFFFF));
+      ..circle(0.5, 0.5, 0.1, color: 0xFFFF0000)
+      ..line(0, 0, 1, 1, color: 0xFFFFFFFF);
     final b = bytes(o);
     expect(b.getUint32(1, Endian.little), 2);
     expect(b.getUint8(5), 1, reason: 'circle first');

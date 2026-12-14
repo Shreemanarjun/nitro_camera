@@ -25,7 +25,7 @@ import dev.shreeman.nitro_camera.outputs.VideoOutput
 import dev.shreeman.nitro_camera.utils.HighSpeedConfig
 import dev.shreeman.nitro_camera.utils.JpegOrientation
 import dev.shreeman.nitro_camera.utils.NitraDetectors
-import io.flutter.view.TextureRegistry
+import dev.shreeman.nitro_camera.PreviewSurface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -53,9 +53,7 @@ import android.hardware.camera2.CameraDevice as AndroidCameraDevice
 @SuppressLint("MissingPermission")
 class CameraSession(
     internal val context: Context,
-    val textureId: Long,
-    private val surfaceEntry: TextureRegistry.SurfaceTextureEntry?,
-    private val surfaceProducer: Any?, // TextureRegistry.SurfaceProducer
+    private val preview: PreviewSurface,
     internal var cameraDevice: AndroidCameraDevice,
     internal val characteristics: CameraCharacteristics,
     val deviceId: String,
@@ -73,18 +71,18 @@ class CameraSession(
     // The Dart side frames a direct preview itself (Texture mode only).
     directRequested: Boolean = false,
 ) {
+    val textureId: Long = preview.id
     private val cameraThread = HandlerThread("NitraSession-$textureId").also { it.start() }
     val cameraHandler = Handler(cameraThread.looper)
 
     private val glThread = HandlerThread("NitraGLThread").apply { start() }
-    // Direct preview: the camera writes straight into Flutter's SurfaceProducer —
+    // Direct preview: the camera writes straight into the host's preview surface —
     // no OES texture, no GL redraw — and Dart rotates/mirrors/crops it from
     // [previewTransform]. Only with an ImageReader-backed producer (it leaves
     // crop + rotation to us) and while nothing needs the renderer: a shader,
     // lens undistortion, a platform view or GL recording ([switchToGlPreview]).
     @Volatile internal var directPreview: Boolean = directRequested &&
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-        (surfaceProducer as? TextureRegistry.SurfaceProducer)?.handlesCropAndRotation() == false
+        !preview.handlesCropAndRotation
         private set
     @Volatile private var lastPlatformSurface: Surface? = null
     private val glHandler = Handler(glThread.looper)
@@ -297,19 +295,8 @@ class CameraSession(
         val latch = java.util.concurrent.CountDownLatch(1)
         glHandler.post {
             try {
-                // Determine source surface from modern producer or legacy entry
-                val inputSurface: Surface = when {
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && surfaceProducer != null -> {
-                        val producer = surfaceProducer as io.flutter.view.TextureRegistry.SurfaceProducer
-                        producer.setSize(width, height)
-                        producer.getSurface()
-                    }
-                    else -> {
-                        val st = surfaceEntry?.surfaceTexture() ?: throw IllegalStateException("No surface source")
-                        st.setDefaultBufferSize(width, height)
-                        Surface(st)
-                    }
-                }
+                preview.setSize(width, height)
+                val inputSurface = preview.surface
                 renderer.setSensorOrientation(characteristics.sensorOrientationDegrees(90))
                 renderer.setIsFrontCamera(characteristics.isFrontFacing)
                 if (!directPreview) renderer.setup(inputSurface)
@@ -327,33 +314,30 @@ class CameraSession(
         NitroCameraOutputs.listen(textureId) { syncExternalOutputs() }
 
 
-        // Listen to SurfaceProducer lifecycle if available. Flutter recreates the
-        // producer surface on rotation/layout — that must ONLY rebind the EGL
-        // window surface, never stop/start the camera (a full preview restart on
-        // every rotation showed as the preview being "recreated").
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && surfaceProducer != null) {
-            val producer = surfaceProducer as io.flutter.view.TextureRegistry.SurfaceProducer
-            producer.setCallback(object : io.flutter.view.TextureRegistry.SurfaceProducer.Callback {
-                override fun onSurfaceAvailable() {
-                    if (directPreview) {
-                        // A new producer surface (e.g. after backgrounding) is a new
-                        // camera output: rebuild the session on it.
-                        cameraHandler.post { captureSession = null; startPreview() }
-                        return
-                    }
-                    glHandler.post {
-                        renderer.setFlutterSurface(producer.getSurface())
-                        // First-ever availability may precede startPreview; keep the
-                        // original behaviour of kicking the preview if it isn't up.
-                        if (!isPreviewRunning) startPreview()
-                    }
+        // The host may recreate the preview surface on rotation/layout — that
+        // must ONLY rebind the EGL window surface, never stop/start the camera
+        // (a full preview restart on every rotation showed as the preview being
+        // "recreated").
+        preview.setCallback(object : PreviewSurface.Callback {
+            override fun onSurfaceAvailable() {
+                if (directPreview) {
+                    // A new producer surface (e.g. after backgrounding) is a new
+                    // camera output: rebuild the session on it.
+                    cameraHandler.post { captureSession = null; startPreview() }
+                    return
                 }
+                glHandler.post {
+                    renderer.setFlutterSurface(preview.surface)
+                    // First-ever availability may precede startPreview; keep the
+                    // original behaviour of kicking the preview if it isn't up.
+                    if (!isPreviewRunning) startPreview()
+                }
+            }
 
-                override fun onSurfaceCleanup() {
-                    glHandler.post { renderer.setFlutterSurface(null) }
-                }
-            })
-        }
+            override fun onSurfaceCleanup() {
+                glHandler.post { renderer.setFlutterSurface(null) }
+            }
+        })
     }
 
     @Volatile internal var isClosed = false
@@ -596,9 +580,8 @@ class CameraSession(
 
         // Ensure renderer surface is ready
         val pSurface = if (directPreview) {
-            val producer = surfaceProducer as io.flutter.view.TextureRegistry.SurfaceProducer
-            producer.setSize(resolvedSize.width, resolvedSize.height)
-            producer.getSurface()
+            preview.setSize(resolvedSize.width, resolvedSize.height)
+            preview.surface
         } else renderer.inputSurface ?: return
         previewSurface = pSurface
 
@@ -991,7 +974,7 @@ class CameraSession(
                 captureSession = null
                 try { cameraDevice.close() } catch (_: Exception) {}
                 try { frameOutput.close() } catch (_: Exception) {}
-                // A direct preview's surface belongs to Flutter's producer.
+                // A direct preview's surface belongs to the host's preview.
                 if (!directPreview) try { previewSurface?.let { if (it.isValid) it.release() } } catch (_: Exception) {}
                 previewSurface = null
             }
@@ -1020,15 +1003,12 @@ class CameraSession(
                 try { videoOutput.release() } catch (_: Exception) {}
                 try { photoOutput.release() } catch (_: Exception) {}
             }
-            // (d) Detach the Flutter producer callback on the main thread so no
+            // (d) Detach the host's surface callback on the main thread so no
             //     new surface callbacks schedule work (release comes later).
-            val flutterDetach = async(Dispatchers.Main) {
-                try {
-                    (surfaceProducer as? io.flutter.view.TextureRegistry.SurfaceProducer)
-                        ?.setCallback(null)
-                } catch (_: Exception) {}
+            val hostDetach = async(Dispatchers.Main) {
+                try { preview.setCallback(null) } catch (_: Exception) {}
             }
-            awaitAll(hardware, gl, media, flutterDetach)
+            awaitAll(hardware, gl, media, hostDetach)
         }
 
         cameraThread.quitSafely()
@@ -1046,11 +1026,7 @@ class CameraSession(
         textureReleased = true
         NitroCameraOutputs.clear(textureId)
         withContext(Dispatchers.Main) {
-            surfaceEntry?.release()
-            try {
-               val producer = (surfaceProducer as? io.flutter.view.TextureRegistry.SurfaceProducer)
-               producer?.release()
-            } catch (_: Exception) {}
+            try { preview.release() } catch (_: Exception) {}
         }
     }
 
@@ -1453,9 +1429,8 @@ class CameraSession(
             val toGl = {
                 glHandler.post {
                     if (isClosed) return@post
-                    val producer = surfaceProducer as TextureRegistry.SurfaceProducer
-                    producer.setSize(width, height)
-                    renderer.setup(producer.getSurface())
+                    preview.setSize(width, height)
+                    renderer.setup(preview.surface)
                     lastPlatformSurface?.let { renderer.setPlatformSurface(it) }
                     then?.invoke()
                     cameraHandler.post { startPreview() }
@@ -1557,9 +1532,8 @@ class CameraSession(
         // Leave the regular session (or a previous extension) first.
         closeExtensionSession()
         val pSurface = if (directPreview) {
-            val producer = surfaceProducer as io.flutter.view.TextureRegistry.SurfaceProducer
-            producer.setSize(preview.first, preview.second)
-            producer.getSurface()
+            this.preview.setSize(preview.first, preview.second)
+            this.preview.surface
         } else {
             renderer.inputSurfaceTexture?.setDefaultBufferSize(preview.first, preview.second)
             renderer.inputSurface ?: throw IllegalStateException("SESSION_NOT_RUNNING: no preview surface")

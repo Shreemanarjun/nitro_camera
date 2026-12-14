@@ -646,6 +646,13 @@ packages:
       relative: true
     source: path
     version: "0.0.5"
+  nitro_camera_flutter_ui:
+    dependency: "direct main"
+    description:
+      path: "../packages/nitro_camera_flutter_ui"
+      relative: true
+    source: path
+    version: "0.0.5"
   nitro_generator:
     dependency: "direct dev"
     description:

@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
-import 'dart:ui' show IsolateNameServer;
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/nitro_camera.dart';
 
 /// Native-buffer ownership in [CameraFrameProcessor]: every held buffer goes
@@ -11,10 +10,8 @@ import 'package:nitro_camera/nitro_camera.dart';
 /// dropped (drop-latest), before the worker is ready, and on dispose. A leak
 /// would stop native buffers for good (one is held at a time).
 
-const _portName = 'native-buffer-releases';
-
 // Top-level: releasers and handlers run on the worker isolate in direct mode.
-void recordRelease(int handle) => IsolateNameServer.lookupPortByName(_portName)!.send(handle);
+late void Function(int handle) recordRelease;
 
 int bufferOf(FrameData f) => f.nativeBuffer;
 
@@ -45,12 +42,11 @@ void main() {
   setUp(() {
     released = [];
     releases = ReceivePort()..listen((h) => released.add(h as int));
-    IsolateNameServer.removePortNameMapping(_portName);
-    IsolateNameServer.registerPortWithName(releases.sendPort, _portName);
+    final port = releases.sendPort;
+    recordRelease = port.send;
   });
 
   tearDown(() {
-    IsolateNameServer.removePortNameMapping(_portName);
     releases.close();
   });
 

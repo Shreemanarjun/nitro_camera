@@ -16,7 +16,6 @@ import dev.shreeman.nitro_camera.extensions.cameraErrorMessage
 import dev.shreeman.nitro_camera.outputs.VideoOutput
 import dev.shreeman.nitro_camera.session.CameraSession
 import dev.shreeman.nitro_camera.utils.DirectFlow
-import io.flutter.view.TextureRegistry
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,8 +25,9 @@ import kotlinx.coroutines.sync.withLock
 import nitro.nitro_camera_module.*
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
+import android.app.Activity
+import android.app.Application
+import android.os.Bundle
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 
@@ -40,55 +40,52 @@ import kotlin.coroutines.resume
  * vision-camera analogue: android/.../hybrids/HybridCameraSession.kt (their
  * generated-spec facade over session/ActiveCameraSession*).
  */
-class NitroCameraImpl(
+class NitroCameraImpl private constructor(
     private val context: Context,
-    private val textureRegistry: TextureRegistry,
-) : HybridNitroCameraSpec, DefaultLifecycleObserver {
+) : HybridNitroCameraSpec, Application.ActivityLifecycleCallbacks {
 
-    // `activity` and `applicationContext` are provided by HybridNitroCameraSpec /
-    // NitroCameraJniBridge (nitro >= 0.5); the plugin feeds them via
-    // NitroCameraJniBridge.onActivityAttached/Detached.
+    // Host-agnostic (Flutter or DartNative): the host activity is tracked from
+    // the Application's lifecycle callbacks and fed to NitroCameraJniBridge,
+    // which backs `activity` (HybridNitroCameraSpec).
 
-    override fun onStop(owner: LifecycleOwner) {
-        super.onStop(owner)
-        Log.d(TAG, "App stopped, pausing all camera sessions")
-        activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    override fun onActivityResumed(a: Activity) {
+        if (a !== activity) NitroCameraJniBridge.onActivityAttached(a)
+        a.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (permissionPending != null && permissionPaused) finishPermissionRequest()
+        sessions.values.forEach { session -> scope.launch { session.onAppResume(cameraManager) } }
+    }
+
+    override fun onActivityPaused(a: Activity) {
+        if (permissionPending != null) permissionPaused = true
+    }
+
+    override fun onActivityStopped(a: Activity) {
+        if (a !== activity) return
+        a.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         sessions.values.forEach { it.onAppStop() }
     }
 
-    override fun onResume(owner: LifecycleOwner) {
-        super.onResume(owner)
-        Log.d(TAG, "App resumed, resuming all camera sessions")
-        activity?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        sessions.values.forEach { session ->
-            scope.launch { session.onAppResume(cameraManager) }
-        }
+    override fun onActivityDestroyed(a: Activity) {
+        if (a !== activity) return
+        NitroCameraJniBridge.onActivityDetached()
+        if (!a.isChangingConfigurations) scope.launch { reset() }
     }
 
-    override fun onDestroy(owner: LifecycleOwner) {
-        super.onDestroy(owner)
-        Log.d(TAG, "App destroyed, resetting camera implementation")
-        scope.launch { reset() }
-    }
+    override fun onActivityCreated(a: Activity, state: Bundle?) {}
+    override fun onActivityStarted(a: Activity) {}
+    override fun onActivitySaveInstanceState(a: Activity, state: Bundle) {}
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val mainHandler = Handler(Looper.getMainLooper())
 
+    // The permission dialog pauses the host activity; its result is read back on
+    // resume, so no host-specific onRequestPermissionsResult plumbing is needed.
+    private var permissionPending: CancellableContinuation<Long>? = null
+    private var permissionPaused = false
 
-    private var permissionContinuation: CancellableContinuation<Long>? = null
-    private val PERMISSION_REQUEST_CODE = 4001
-
-    fun handlePermissionResult(requestCode: Int, grantResults: IntArray): Boolean {
-        if (requestCode == PERMISSION_REQUEST_CODE) {
-            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
-            permissionContinuation?.let { 
-                if (it.isActive) {
-                    it.resume(if (granted) 1L else 2L) { /* onCancellation */ }
-                }
-            }
-            permissionContinuation = null
-            return true
-        }
-        return false
+    private fun finishPermissionRequest() {
+        permissionPending?.takeIf { it.isActive }?.resume(getCameraPermissionStatus()) {}
+        permissionPending = null
     }
 
     override fun reset() {
@@ -170,6 +167,23 @@ class NitroCameraImpl(
     companion object {
         private const val TAG = "NitroCamera"
 
+        /** Set by the UI host (nitro_camera_flutter_ui: Flutter textures) before
+         *  any camera opens; [PreviewSurface.Headless] otherwise. */
+        @Volatile @JvmStatic
+        var previewSurfaceFactory = PreviewSurface.Factory { PreviewSurface.Headless() }
+
+        @Volatile private var instance: NitroCameraImpl? = null
+
+        /** The one instance shared by the Nitro bridge and every UI host. */
+        @JvmStatic
+        fun shared(context: Context): NitroCameraImpl = instance ?: synchronized(this) {
+            instance ?: NitroCameraImpl(context.applicationContext).also {
+                (context.applicationContext as Application).registerActivityLifecycleCallbacks(it)
+                NitroCameraJniBridge.registerFactory({ it }, context.applicationContext)
+                instance = it
+            }
+        }
+
         /// How long openCamera waits for in-flight session teardowns before
         /// opening anyway (closes are ~100ms; the timeout only bounds
         /// pathological cases so a wedged close can't block opens forever).
@@ -231,14 +245,20 @@ class NitroCameraImpl(
     override suspend fun requestCameraPermission(): Long {
         if (getCameraPermissionStatus() == 1L) return 1L
         val act = activity ?: return 0L
-        return suspendCancellableCoroutine { cont ->
-            permissionContinuation = cont
-            cont.invokeOnCancellation { permissionContinuation = null }
-            androidx.core.app.ActivityCompat.requestPermissions(
-                act,
-                arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO),
-                PERMISSION_REQUEST_CODE
-            )
+        return withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine { cont ->
+                permissionPending = cont
+                permissionPaused = false
+                cont.invokeOnCancellation { permissionPending = null }
+                androidx.core.app.ActivityCompat.requestPermissions(
+                    act,
+                    arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO),
+                    4001
+                )
+                // A permanently denied permission shows no dialog → no pause.
+                // ponytail: fixed 2 s window for the dialog to appear.
+                mainHandler.postDelayed({ if (permissionPending === cont && !permissionPaused) finishPermissionRequest() }, 2_000)
+            }
         }
     }
 
@@ -374,49 +394,14 @@ class NitroCameraImpl(
         }.getOrNull()
         var prewarmAdopted = false
 
-        var textureId: Long = 0
-        var surfaceProducer: Any? = null
-        var surfaceTextureEntry: TextureRegistry.SurfaceTextureEntry? = null
-
-        // Flutter texture ids are handed out from 0, but the openCamera ABI keeps
-        // 0 as its "open failed" sentinel (both the Dart controller and the iOS
-        // bridge use it). On a cold boot the FIRST registered texture would get
-        // id 0 — a perfectly working native session that Dart then misreads as a
-        // failure, leaking the session and forcing a retry (the "first open at
-        // boot always fails once" bug). Burn the ambiguous id-0 registration once
-        // (ids are monotonic and never reused) so real sessions start at 1.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            try {
-                val producer = withContext(Dispatchers.Main) {
-                    var p = textureRegistry.createSurfaceProducer()
-                    if (p.id() == 0L) {
-                        val zero = p
-                        p = textureRegistry.createSurfaceProducer()
-                        runCatching { zero.release() }
-                    }
-                    p
-                }
-                surfaceProducer = producer
-                textureId = producer.id()
-            } catch (e: Exception) {
-                val entry = withContext(Dispatchers.Main) { createNonZeroSurfaceTexture() }
-                surfaceTextureEntry = entry
-                textureId = entry.id()
-            }
-        } else {
-            val entry = withContext(Dispatchers.Main) { createNonZeroSurfaceTexture() }
-            surfaceTextureEntry = entry
-            textureId = entry.id()
-        }
+        val preview = withContext(Dispatchers.Main) { previewSurfaceFactory.create() }
+        val textureId = preview.id
 
         val availableIds = getIds()
         if (!availableIds.contains(deviceId)) {
             Log.e(TAG, "Unknown camera device $deviceId.")
             runCatching { prewarm?.get()?.release() }
-            withContext(Dispatchers.Main) {
-               surfaceTextureEntry?.release()
-               (surfaceProducer as? io.flutter.view.TextureRegistry.SurfaceProducer)?.release()
-            }
+            withContext(Dispatchers.Main) { preview.release() }
             return 0L
         }
 
@@ -424,10 +409,7 @@ class NitroCameraImpl(
             val awaitOpen: suspend () -> android.hardware.camera2.CameraDevice = {
                 suspendCancellableCoroutine { cont ->
                     cont.invokeOnCancellation {
-                        Handler(Looper.getMainLooper()).post {
-                           surfaceTextureEntry?.release()
-                           (surfaceProducer as? io.flutter.view.TextureRegistry.SurfaceProducer)?.release()
-                        }
+                        mainHandler.post { preview.release() }
                     }
 
                     try {
@@ -502,9 +484,7 @@ class NitroCameraImpl(
                 val audioOk = enableAudio != 0L && getMicrophonePermissionStatus() == 1L
                 val session = CameraSession(
                     context      = context,
-                    textureId    = textureId,
-                    surfaceEntry = surfaceTextureEntry,
-                    surfaceProducer = surfaceProducer,
+                    preview      = preview,
                     cameraDevice = camera,
                     characteristics = getCharacteristics(deviceId),
                     deviceId     = deviceId,
@@ -549,23 +529,9 @@ class NitroCameraImpl(
             // surface the error on every other live session's event stream.
             emitEvent(CameraEventType.ERROR, textureId = textureId,
                 message = "openCamera failed: ${e.message}")
-            withContext(Dispatchers.Main) {
-                surfaceTextureEntry?.release()
-                (surfaceProducer as? io.flutter.view.TextureRegistry.SurfaceProducer)?.release()
-            }
+            withContext(Dispatchers.Main) { preview.release() }
             return 0L
         }
-    }
-
-    /// Legacy-entry variant of the id-0 burn above (see openCamera).
-    private fun createNonZeroSurfaceTexture(): TextureRegistry.SurfaceTextureEntry {
-        var e = textureRegistry.createSurfaceTexture()
-        if (e.id() == 0L) {
-            val zero = e
-            e = textureRegistry.createSurfaceTexture()
-            runCatching { zero.release() }
-        }
-        return e
     }
 
     fun attachPlatformView(textureId: Long, surface: Surface) {

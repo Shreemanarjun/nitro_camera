@@ -1,1 +1,0 @@
-../../Classes/CameraDeviceInfo.swift

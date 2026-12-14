@@ -4,7 +4,7 @@
 // compile time and never executes, so a const call covers nothing — these must
 // stay non-const for the constructor bodies to run. Do not `dart fix` this file.
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 import 'package:nitro_camera/src/nitro_camera.native.dart';
 
 void main() {
