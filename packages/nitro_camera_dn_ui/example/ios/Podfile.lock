@@ -3,7 +3,7 @@ PODS:
     - FlexLayout (= 2.0.10)
   - DartNativeCore (1.0.0)
   - FlexLayout (2.0.10)
-  - nitro_camera_dn_ui (0.0.5)
+  - nitro_camera_dn_ui (0.0.6)
 
 DEPENDENCIES:
   - dartnative_ios (from `.symlinks/plugins/dartnative_ios/ios`)
@@ -26,7 +26,7 @@ SPEC CHECKSUMS:
   dartnative_ios: c5e063a6bc126b1f88144c1c16ff9c200caf1e9e
   DartNativeCore: 225e49d9e35e234bcadc6b81586fc4275a1006ee
   FlexLayout: ea94491c923485f7f28891cb5b10245d22df380b
-  nitro_camera_dn_ui: f0e62131142bf6b179c334ac9b3cadda95842f6a
+  nitro_camera_dn_ui: 5459a7b3c17a661a0dbe28217dc5565173264aca
 
 PODFILE CHECKSUM: 0eb83f38c0038ca753c95effc43e8a0e67ec8c2c
 
