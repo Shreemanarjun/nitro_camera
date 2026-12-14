@@ -1,0 +1,36 @@
+name: nitro_camera_dn_ui
+description: >-
+  DartNative widgets for nitro_camera — a native CameraPreview view on top of
+  the pure-Dart nitro_camera core.
+version: 0.0.5
+homepage: https://github.com/Shreemanarjun/nitro_camera
+repository: https://github.com/Shreemanarjun/nitro_camera/tree/main/packages/nitro_camera_dn_ui
+publish_to: none # DartNative packages resolve from the DartNative SDK / path.
+
+environment:
+  sdk: ^3.9.0-0
+
+dependencies:
+  dartnative: ^1.0.0
+  nitro_camera: ^0.0.5
+
+dev_dependencies:
+  lints: ^6.0.0
+
+# Android: pluginClass (not ffiPlugin) so the provider registers at engine
+# attach. iOS: the pod self-registers its view provider (see ios/).
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: dev.shreeman.nitro_camera_dn_ui
+        pluginClass: NitroCameraDnUiPlugin
+      ios:
+        ffiPlugin: true
+
+dartnative:
+  registrant:
+    imports:
+      - package:nitro_camera_dn_ui/nitro_camera_dn_ui.dart
+    calls:
+      - NitroCameraDn.register();

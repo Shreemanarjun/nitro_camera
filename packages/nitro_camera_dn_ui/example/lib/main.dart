@@ -1,61 +1,88 @@
 import 'package:dartnative/dartnative.dart';
+import 'package:nitro_camera_dn_ui/nitro_camera_dn_ui.dart';
 
 import 'dartnative_plugin_registrant.dart';
 
 void main() {
-  // Platform bindings + (once you add plugins) their FFI symbols. Keep this
-  // as the FIRST line of main() — see lib/dartnative_plugin_registrant.dart.
   DartNativePluginRegistrant.registerAll();
-  // App-wide system chrome default for the white template: dark status-bar
-  // icons over the light background, transparent strips. Screens can override
-  // in initState; the navigator restores this default on pop.
-  SystemChrome.defaultStyle = const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarBrightness: Brightness.light,
-    statusBarIconBrightness: Brightness.dark,
-    systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarIconBrightness: Brightness.dark,
-  );
-  runApp(const HomeScreen());
+  runApp(const CameraScreen());
 }
 
-/// Starter screen — replace this with your own UI.
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+/// nitro_camera under DartNative: permission → back camera → live preview →
+/// photo capture, on the same pure-Dart core the Flutter app uses.
+class CameraScreen extends StatefulWidget {
+  const CameraScreen({super.key});
+
+  @override
+  State<CameraScreen> createState() => _CameraScreenState();
+}
+
+class _CameraScreenState extends State<CameraScreen> {
+  CameraController? _controller;
+  String _status = 'Starting…';
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      final permission = await CameraController.requestCameraPermission();
+      if (permission != PermissionStatus.granted) {
+        setState(() => _status = 'Camera permission: ${permission.name}');
+        return;
+      }
+      final devices = await CameraController.getAvailableCameraDevices();
+      final device = devices.backCamera() ?? devices.first;
+      final controller = CameraController(device: device);
+      await controller.initialize(width: 1280, height: 720, fps: 30);
+      setState(() {
+        _controller = controller;
+        _status = 'Preview: ${device.name} · session ${controller.textureId}';
+      });
+    } catch (e) {
+      setState(() => _status = 'Error: $e');
+    }
+  }
+
+  Future<void> _takePhoto() async {
+    final c = _controller;
+    if (c == null) return;
+    try {
+      final photo = await c.takePhoto();
+      setState(() => _status = 'Photo ${photo.width}×${photo.height} · ${photo.fileSize} B');
+    } catch (e) {
+      setState(() => _status = 'Photo failed: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final c = _controller;
     return Scaffold(
-      // White-by-design screen: declare the light trait so system materials
-      // (keyboard, glass) stay light even when the device is in Dark Mode.
-      brightness: Brightness.light,
-      appBar: AppBar(
-        title: const Text('DartNative'),
-        // No backgroundColor: on iOS 26 this is the fully CLEAR glass bar
-        // (the system scroll-edge ramp keeps it legible); elsewhere the
-        // platform's default light bar over the white screen.
-      ),
-      backgroundColor: const Color(0xFFFFFFFF),
-      body: Container(
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
-            Text(
-              '👋  Welcome to DartNative',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 20),
+      appBar: AppBar(title: const Text('nitro_camera · DartNative')),
+      body: Column(
+        children: [
+          Expanded(child: c == null ? const SizedBox() : CameraPreview(controller: c)),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Text(_status),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: c == null ? null : _takePhoto, child: const Text('Take photo')),
+              ],
             ),
-            SizedBox(height: 10),
-            Text(
-              'Edit lib/main.dart to build your app. '
-              'See README.md to swap the app icon / splash logo, '
-              'and dartpub.dev for plugins.',
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

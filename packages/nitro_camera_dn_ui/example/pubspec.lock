@@ -49,6 +49,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
+  charset:
+    dependency: transitive
+    description:
+      name: charset
+      sha256: "27802032a581e01ac565904ece8c8962564b1070690794f0072f6865958ce8b9"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.0.1"
   cli_config:
     dependency: transitive
     description:
@@ -105,6 +113,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.8"
+  dartnative:
+    dependency: "direct overridden"
+    description:
+      path: ".dart_tool/dartnative_sdk/dartnative"
+      relative: true
+    source: path
+    version: "1.0.0"
   ffi:
     dependency: "direct main"
     description:
@@ -169,6 +184,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.3.0"
+  intl:
+    dependency: transitive
+    description:
+      name: intl
+      sha256: "1ca20c894b1717686a2319b8548763d812bc0aabdac580420a44c5178c57a867"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.20.3"
   io:
     dependency: transitive
     description:
@@ -225,6 +248,36 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
+  nitro:
+    dependency: transitive
+    description:
+      name: nitro
+      sha256: "478b7bf78c3a2f6a75a122b7996d85e3f675493d6a18d4f377299015d4da7ddd"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.9.3"
+  nitro_annotations:
+    dependency: transitive
+    description:
+      name: nitro_annotations
+      sha256: "13afe25e7af4bebcbc3dfecdb8ff4a6731587b79751a89f4a0b27949532248c3"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.9.3"
+  nitro_camera:
+    dependency: "direct overridden"
+    description:
+      path: "../../.."
+      relative: true
+    source: path
+    version: "0.0.5"
+  nitro_camera_dn_ui:
+    dependency: "direct main"
+    description:
+      path: ".."
+      relative: true
+    source: path
+    version: "0.0.5"
   package_config:
     dependency: transitive
     description:
@@ -449,5 +502,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.4"
+  zxing_lib:
+    dependency: transitive
+    description:
+      name: zxing_lib
+      sha256: f9170470b6bc947d21a6783486f88ef48aad66fc1380c8acd02b118418ec0ce0
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.4"
 sdks:
   dart: ">=3.12.2 <4.0.0"

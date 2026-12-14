@@ -11,12 +11,16 @@
 //
 // To hand-own this file, delete the header line above; the CLI then stops
 // overwriting it.
+//
+// Plugins loaded:
+//   • nitro_camera_dn_ui
 
 import 'dart:io' show Platform;
 
 import 'package:dartnative/dartnative.dart';
 import 'package:dartnative_ios/dartnative_ios.dart';
 import 'package:dartnative_android/dartnative_android.dart';
+import 'package:nitro_camera_dn_ui/nitro_camera_dn_ui.dart';
 
 abstract final class DartNativePluginRegistrant {
   /// Registers the platform bindings and loads every DartNative plugin's
@@ -34,10 +38,32 @@ abstract final class DartNativePluginRegistrant {
     if (dnTrialEnded) {
       DartNativeLicense.instance.noteTrialEnded();
     }
+    DartNativeLicense.instance.reportPluginUsage(const <String>[
+      'nitro_camera_dn_ui',
+    ]);
     registerNativeBindings(
       Platform.isAndroid
           ? AndroidNativeBindings.instance
           : IOSNativeBindings.instance,
     );
+    _load('nitro_camera_dn_ui', () {
+      NitroCameraDn.register();
+    });
+  }
+
+  /// Loads one plugin's FFI symbols, turning a missing native side into a
+  /// message that names the fix.
+  static void _load(String plugin, void Function() load) {
+    try {
+      load();
+    } catch (e) {
+      dnLog(
+        '[dartnative] $plugin: its native symbols are not in this build.\n'
+        '  iOS:     run `pod install` in ios/, then rebuild.\n'
+        '  Android: rebuild so the plugin library is packaged.\n'
+        '  The app keeps going; this plugin will not work until then.\n'
+        '  $e',
+      );
+    }
   }
 }
