@@ -1,4 +1,4 @@
-## Unreleased
+## 0.0.6 - 2026-12-15
 
 ### Breaking
 

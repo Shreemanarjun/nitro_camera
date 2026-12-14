@@ -2,7 +2,7 @@ name: nitro_camera_flutter_ui
 description: >-
   Flutter widgets for nitro_camera — CameraPreview, CameraView and debug HUDs on
   top of the pure-Dart nitro_camera core.
-version: 0.0.5
+version: 0.0.6
 homepage: https://github.com/Shreemanarjun/nitro_camera
 repository: https://github.com/Shreemanarjun/nitro_camera/tree/main/packages/nitro_camera_flutter_ui
 issue_tracker: https://github.com/Shreemanarjun/nitro_camera/issues
@@ -18,7 +18,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  nitro_camera: ^0.0.5
+  nitro_camera: ^0.0.6
 
 dev_dependencies:
   flutter_test:
