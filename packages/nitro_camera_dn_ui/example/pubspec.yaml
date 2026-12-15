@@ -12,8 +12,11 @@ dependencies:
   dartnative: ^1.0.0
   dartnative_ios: ^1.0.0
   dartnative_android: ^1.0.0
+  signals_core: ^7.0.0
   nitro_camera_dn_ui:
     path: ..
+  nitro_camera: ^0.0.6
+  nitro: ^0.9.3
   # Skia GPU canvas: SkSL runtime shaders and rich shaped text. Adds about
   # 9 MB to an iPhone app; on Android the library is already in the platform
   # binding. For shapes, paths and charts use CustomPaint, which is native
