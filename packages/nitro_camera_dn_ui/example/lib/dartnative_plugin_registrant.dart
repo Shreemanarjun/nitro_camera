@@ -13,6 +13,8 @@
 // overwriting it.
 //
 // Plugins loaded:
+//   • dartnative_share
+//   • dartnative_video_player
 //   • nitro_camera_dn_ui
 
 import 'dart:io' show Platform;
@@ -20,6 +22,8 @@ import 'dart:io' show Platform;
 import 'package:dartnative/dartnative.dart';
 import 'package:dartnative_ios/dartnative_ios.dart';
 import 'package:dartnative_android/dartnative_android.dart';
+import 'package:dartnative_share/dartnative_share.dart';
+import 'package:dartnative_video_player/dartnative_video_player.dart';
 import 'package:nitro_camera_dn_ui/nitro_camera_dn_ui.dart';
 
 abstract final class DartNativePluginRegistrant {
@@ -39,6 +43,9 @@ abstract final class DartNativePluginRegistrant {
       DartNativeLicense.instance.noteTrialEnded();
     }
     DartNativeLicense.instance.reportPluginUsage(const <String>[
+      'dartnative_path_provider',
+      'dartnative_share',
+      'dartnative_video_player',
       'nitro_camera_dn_ui',
     ]);
     registerNativeBindings(
@@ -46,6 +53,12 @@ abstract final class DartNativePluginRegistrant {
           ? AndroidNativeBindings.instance
           : IOSNativeBindings.instance,
     );
+    _load('dartnative_share', () {
+      ShareFFIBindings.loadSymbols();
+    });
+    _load('dartnative_video_player', () {
+      VideoFFIBindings.loadSymbols();
+    });
     _load('nitro_camera_dn_ui', () {
       NitroCameraDn.register();
     });

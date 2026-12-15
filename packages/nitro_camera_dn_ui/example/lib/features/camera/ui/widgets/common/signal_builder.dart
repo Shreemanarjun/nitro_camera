@@ -16,11 +16,17 @@ class SignalBuilder extends StatefulWidget {
 class _SignalBuilderState extends State<SignalBuilder> {
   Widget? _child;
   bool _first = true;
-  late final void Function() _stop;
+  void Function()? _stop;
 
   @override
   void initState() {
     super.initState();
+    _subscribe();
+  }
+
+  void _subscribe() {
+    _first = true;
+    _stop?.call();
     _stop = effect(() {
       final child = widget.builder(context);
       if (_first) {
@@ -33,8 +39,17 @@ class _SignalBuilderState extends State<SignalBuilder> {
   }
 
   @override
+  void didUpdateWidget(SignalBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Parent rebuilds pass a fresh builder closure; re-subscribe so local
+    // state captured by the new closure is reflected and signal tracking
+    // stays live.
+    _subscribe();
+  }
+
+  @override
   void dispose() {
-    _stop();
+    _stop?.call();
     super.dispose();
   }
 

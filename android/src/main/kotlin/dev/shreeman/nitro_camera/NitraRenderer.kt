@@ -487,6 +487,7 @@ class NitraRenderer(private val width: Int, private val height: Int) {
         val display = eglDisplay
         val config = eglConfig
         if (display == EGL14.EGL_NO_DISPLAY || config == null) return
+        recorderFirstNs = 0L
 
         // Run on GL thread via signal or direct if we are on it
         // Note: This is called by the camera session thread, so we'll destroy on next draw.
@@ -562,6 +563,11 @@ class NitraRenderer(private val width: Int, private val height: Int) {
 
     /** Stamp recorder frames on the monotonic clock (persistent recordings). */
     @Volatile var recorderClockMonotonic = false
+    // First accepted presentation timestamp of the current GL recorder surface:
+    // MediaRecorder's audio track starts near 0, so raw boot-relative camera
+    // timestamps would make the video track start hours/days in and blow up the
+    // MP4 duration. Zero-base the recorder timestamps per recording.
+    private var recorderFirstNs = 0L
 
     /** One-shot, GL thread: fired after the first frame is presented to the recorder surface. */
     @Volatile var onRecorderFrame: (() -> Unit)? = null
@@ -681,26 +687,38 @@ class NitraRenderer(private val width: Int, private val height: Int) {
                 "oes=[${m[0]},${m[1]},${m[4]},${m[5]},${m[12]},${m[13]}] " +
                 "screenMirror=$screenMirror")
         }
-        val texM = FloatArray(16)
-        android.opengl.Matrix.setIdentityM(texM, 0)
-        android.opengl.Matrix.translateM(texM, 0, 0.5f, 0.5f, 0f)
-        android.opengl.Matrix.scaleM(texM, 0, if (isFrontCamera) -cropX else cropX, cropY, 1f)
-        android.opengl.Matrix.rotateM(texM, 0, -extraRotation.toFloat(), 0f, 0f, 1f)
-        android.opengl.Matrix.translateM(texM, 0, -0.5f, -0.5f, 0f)
-        // combined = texM * cameraTransform  → rotation applied to the OES-mapped coords.
+        // Compose the transform in its natural coordinate spaces:
+        //   quad space (u,v) → crop (display-space cover crop) → camera OES matrix
+        //   → residual rotation in sampling space → screen mirror (front preview).
+        // The crop MUST be applied in quad/display space before the OES matrix:
+        // scaling the OES sampling coordinates directly crops the wrong sensor
+        // axis whenever the displayed content is rotated 90°/270° from the buffer
+        // (the stretched-preview bug on rotated sensors / DartNative platform views).
+        val cropM = FloatArray(16)
+        android.opengl.Matrix.setIdentityM(cropM, 0)
+        android.opengl.Matrix.translateM(cropM, 0, 0.5f, 0.5f, 0f)
+        android.opengl.Matrix.scaleM(cropM, 0, cropX, cropY, 1f)
+        android.opengl.Matrix.translateM(cropM, 0, -0.5f, -0.5f, 0f)
+
+        val rotM = FloatArray(16)
+        android.opengl.Matrix.setIdentityM(rotM, 0)
+        android.opengl.Matrix.translateM(rotM, 0, 0.5f, 0.5f, 0f)
+        android.opengl.Matrix.rotateM(rotM, 0, -extraRotation.toFloat(), 0f, 0f, 1f)
+        android.opengl.Matrix.translateM(rotM, 0, -0.5f, -0.5f, 0f)
+
         // Keep `transformMatrix` as the RAW OES matrix (only refreshed on the first
         // surface via getTransformMatrix); each surface — Flutter texture, platform
         // SurfaceView, recorder — re-derives its own crop into this LOCAL matrix.
         // Overwriting the shared field double-transformed the 2nd+ surface (broke
         // platform-view mode).
+        val croppedCam = FloatArray(16)
+        android.opengl.Matrix.multiplyMM(croppedCam, 0, transformMatrix, 0, cropM, 0)
         val stMatrix = FloatArray(16)
-        android.opengl.Matrix.multiplyMM(stMatrix, 0, texM, 0, transformMatrix, 0)
-        // The ±cropX above flips the TEXTURE axis inside the rotated sampling
-        // space, which after the front sensor's 270° turn leaves the preview
-        // upright but un-mirrored (opposite the stock OnePlus selfie preview and
-        // the direct preview). Mirror the preview OUTPUT horizontally — screen
-        // space, after rotation. The recorder keeps its existing (un-mirrored)
-        // output.
+        android.opengl.Matrix.multiplyMM(stMatrix, 0, rotM, 0, croppedCam, 0)
+
+        // Mirror preview surfaces horizontally in SCREEN space (mirror-selfie
+        // preview for front camera). The recorder and non-mirrored external
+        // outputs stay un-mirrored.
         if (screenMirror) {
             val flipX = FloatArray(16)
             android.opengl.Matrix.setIdentityM(flipX, 0)
@@ -800,19 +818,22 @@ class NitraRenderer(private val width: Int, private val height: Int) {
         GLES20.glVertexAttribPointer(thLoc, 2, GLES20.GL_FLOAT, false, 8, texCoordBuffer)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
-        // The crop was applied in the rotated sampling space; in upright
-        // (screen) space the axes swap for a quarter-turn.
+        // The overlay bitmap is already upright, so it is sampled with the
+        // display-space cover-crop directly (no axis swap).
         syncOverlay()
-        if (extraRotation % 180 == 90) drawOverlay(cropY, cropX, screenMirror)
-        else drawOverlay(cropX, cropY, screenMirror)
+        drawOverlay(cropX, cropY, screenMirror)
 
         if (surface == recorderEglSurface || external) {
              // Sync timestamps for recorder / encoder smooth playback
              // A persistent recording spans a MediaRecorder pause/resume (the
              // camera switch), whose bookkeeping runs on the monotonic clock;
              // other recordings and plugin encoders keep sensor time.
-             val nsecs = if (surface == recorderEglSurface && recorderClockMonotonic) dev.shreeman.nitro_camera.utils.PresentationClock.toMonotonic(
+             var nsecs = if (surface == recorderEglSurface && recorderClockMonotonic) dev.shreeman.nitro_camera.utils.PresentationClock.toMonotonic(
                  st.timestamp, android.os.SystemClock.elapsedRealtimeNanos(), System.nanoTime()) else st.timestamp
+             if (surface == recorderEglSurface) {
+                 if (recorderFirstNs == 0L) recorderFirstNs = nsecs
+                 nsecs = (nsecs - recorderFirstNs).coerceAtLeast(1L)
+             }
              // An encoder must only see increasing sensor times. A fresh
              // SurfaceTexture (camera switch, persistent recording) reports 0
              // until its first camera frame; one such frame made MediaRecorder

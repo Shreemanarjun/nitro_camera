@@ -18,6 +18,18 @@
   colours are ARGB ints (`Colors.green.toARGB32()`).
 * `OrientationManager.clockwiseDegrees(…, platform:)` → `ios:` (bool).
 
+### Fixed
+
+* Android: preview/recording aspect crop is applied in display space before the
+  camera OES matrix, fixing stretched platform-view/DartNative previews and
+  overlays on 90°/270° sensors.
+* Android: GL recorder presentation timestamps are zero-based per recording, so
+  MP4 video tracks no longer start at boot time and report bogus multi-hour
+  durations.
+* DartNative example: full Flutter-example UI port (scanner overlay with live
+  scanning, video recording/playback gallery, pro/manual controls, quick panel,
+  settings sheet, filters, crops, info/share/delete/rotate/save).
+
 ## 0.0.5 - 2026-12-02
 
 ### Changed
