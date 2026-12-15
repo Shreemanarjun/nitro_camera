@@ -70,38 +70,15 @@ class VideoRecordingHUD extends StatelessWidget {
   }
 }
 
-class _PulseDot extends StatefulWidget {
+class _PulseDot extends StatelessWidget {
   const _PulseDot();
-  @override
-  State<_PulseDot> createState() => _PulseDotState();
-}
-
-class _PulseDotState extends State<_PulseDot> {
-  bool _dim = false;
-  Timer? _timer;
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      if (mounted) setState(() => _dim = !_dim);
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: _dim ? 0.35 : 1.0,
-      child: Container(
-        width: 10,
-        height: 10,
-        decoration: const BoxDecoration(color: AppColors.danger, shape: BoxShape.circle),
-      ),
+    return Container(
+      width: 10,
+      height: 10,
+      decoration: const BoxDecoration(color: AppColors.danger, shape: BoxShape.circle),
     );
   }
 }

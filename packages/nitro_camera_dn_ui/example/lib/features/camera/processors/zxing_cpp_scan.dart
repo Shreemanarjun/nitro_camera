@@ -62,12 +62,21 @@ int _dartFrame = 0;
 CodeResult? _dartHit;
 int _dartHitAt = 0;
 
+// Inverted (light-on-dark) codes cost a second decode pass, so probe for them
+// every Nth frame. Once one is found, keep the inverted pass on while it stays
+// in view (confirmation needs consecutive hits), then return to probing.
+const _kInvertProbeEvery = 4;
+int _invertProbe = 0;
+bool _invertActive = false;
+int _invertMisses = 0;
+
 CodeResult? _scan(FrameData f, CodeScanKind kind) {
   final cpp = _cppFormats[kind] ??= {for (final c in kind.formats) ?_toCpp[c]};
   final dart = _dartFormats[kind] ??= kind.formats.where((c) => !_toCpp.containsKey(c)).toSet();
 
   if (cpp.isNotEmpty) {
     final win = scannerWindowOf(f);
+    final tryInvert = _invertActive || _invertProbe++ % _kInvertProbeEvery == 0;
     final r = NitroZxing.instance.decode(
       f.bytes,
       width: f.width,
@@ -75,16 +84,21 @@ CodeResult? _scan(FrameData f, CodeScanKind kind) {
       rowStride: f.effectiveBytesPerRow,
       formats: cpp,
       live: true,
-      // `live` skips the inverted pass; the Dart engine reads light-on-dark.
-      options: const ZxingReaderOptions(tryInvert: true),
+      options: ZxingReaderOptions(tryInvert: tryInvert),
       region: (left: win.left, top: win.top, width: win.side, height: win.side),
     );
     if (r != null) {
       final format = _fromCpp[r.format];
       if (format != null) {
+        _invertActive = r.isInverted;
+        _invertMisses = 0;
         _dartHit = null;
         return _toResult(r, format, f, win);
       }
+    }
+    if (_invertActive && ++_invertMisses > 6) {
+      _invertActive = false;
+      _invertMisses = 0;
     }
   }
 

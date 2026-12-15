@@ -125,15 +125,17 @@ class CameraStore {
   StreamSubscription<CodeResult>? _scanResultSub;
   StreamSubscription<CodeResult>? _scanDetectionSub;
   StreamSubscription<FrameProcessStats>? _scanStatsSub;
-  StreamSubscription<CameraFrame>? _assistSub;
   CameraController? _scannerController;
   CodeScanKind? _scannerKind;
   bool? _scannerOneShot;
   int _scannerEpoch = 0;
   Timer? _scanResultTimer;
+  Timer? _scanHighlightTimer;
+  DateTime _scanLastHighlightAt = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime _scanLastAutoZoom = DateTime.fromMillisecondsSinceEpoch(0);
-  int _assistFrameCounter = 0;
-  // Throttled scanner stats (published ~4 Hz to keep the HUD cheap).
+  Timer? _assistTimer;
+  bool _assistSampling = false;
+  // Throttled scanner stats (published ~1 Hz to keep the HUD cheap).
   int _scanWindowFrames = 0;
   int _scanTotalFrames = 0;
   double _scanAnalyzeSmooth = 0;
@@ -814,7 +816,11 @@ class CameraStore {
     _scanner?.resume();
     scanOneShotDone.value = false;
     lastScanResult.value = null;
-    scanHighlightPoints.value = null;
+    _scanHighlightTimer?.cancel();
+    batch(() {
+      scanHighlightPoints.value = null;
+      scanHighlightAt.value = null;
+    });
   }
 
   void _syncScanner() {
@@ -860,7 +866,7 @@ class CameraStore {
     _scanResultSub = scanner.results.listen(_onScanResult);
     _scanDetectionSub = scanner.detections.listen(_onScanDetection);
     _scanStatsSub = scanner.stats.listen(_onScanStats);
-    _assistSub = c.frameStream.listen(_onAssistFrame);
+    _startAssistSampler();
     scanOneShotDone.value = false;
   }
 
@@ -872,8 +878,9 @@ class CameraStore {
     _scanDetectionSub = null;
     _scanStatsSub?.cancel();
     _scanStatsSub = null;
-    _assistSub?.cancel();
-    _assistSub = null;
+    _assistTimer?.cancel();
+    _assistTimer = null;
+    _assistSampling = false;
     final scanner = _scanner;
     _scanner = null;
     if (scanner != null) {
@@ -892,10 +899,13 @@ class CameraStore {
     _scanHitSmooth = 0;
     _scanFpsStart = null;
     _scanStatsPublishAt = DateTime.fromMillisecondsSinceEpoch(0);
-    _assistFrameCounter = 0;
+    _scanLastHighlightAt = DateTime.fromMillisecondsSinceEpoch(0);
     _scanLastAutoZoom = DateTime.fromMillisecondsSinceEpoch(0);
+    _scanHighlightTimer?.cancel();
+    _scanHighlightTimer = null;
     lastScanResult.value = null;
     scanHighlightPoints.value = null;
+    scanHighlightAt.value = null;
     scanOneShotDone.value = false;
     scanTorchHint.value = false;
     scanFps.value = 0;
@@ -905,9 +915,13 @@ class CameraStore {
   }
 
   void _onScanResult(CodeResult r) {
-    HapticFeedback.vibrate();
-    HapticFeedback.selectionClick();
-    lastScanResult.value = r;
+    final prev = lastScanResult.value;
+    final changed = prev == null || prev.text != r.text || prev.format != r.format || prev.isGs1 != r.isGs1;
+    if (changed) {
+      HapticFeedback.vibrate();
+      HapticFeedback.selectionClick();
+      lastScanResult.value = r;
+    }
     if (scanOneShot.value) {
       scanOneShotDone.value = true;
     }
@@ -921,30 +935,44 @@ class CameraStore {
 
   void _onScanDetection(CodeResult r) {
     final pts = r.windowPoints;
-    if (pts != null && pts.length >= 2) {
+    if (pts == null || pts.length < 2) return;
+    final now = DateTime.now();
+    // Raw detections fire on every scanned frame (up to 60 Hz). Repainting
+    // the highlight overlay at that rate is expensive in DartNative, so
+    // publish the highlight at ~5 Hz; a timer clears it when the code leaves.
+    if (now.difference(_scanLastHighlightAt).inMilliseconds < 200) return;
+    _scanLastHighlightAt = now;
+    batch(() {
       scanHighlightPoints.value = pts;
-      scanHighlightAt.value = DateTime.now();
-      if (pts.length >= 4) {
-        var minX = 1.0, maxX = 0.0, minY = 1.0, maxY = 0.0;
-        for (var i = 0; i + 1 < pts.length; i += 2) {
-          if (pts[i] < minX) minX = pts[i];
-          if (pts[i] > maxX) maxX = pts[i];
-          if (pts[i + 1] < minY) minY = pts[i + 1];
-          if (pts[i + 1] > maxY) maxY = pts[i + 1];
-        }
-        final spanX = maxX - minX, spanY = maxY - minY;
-        final span = spanX > spanY ? spanX : spanY;
-        final now = DateTime.now();
-        final zoom = currentZoom.value;
-        if (span < 0.22 && zoom < 2.9 && now.difference(_scanLastAutoZoom).inSeconds >= 2) {
-          _scanLastAutoZoom = now;
-          setZoom((zoom + 1).clamp(1.0, 3.0));
-        }
+      scanHighlightAt.value = now;
+    });
+    _scanHighlightTimer?.cancel();
+    _scanHighlightTimer = Timer(const Duration(milliseconds: 650), () {
+      if (_disposed) return;
+      batch(() {
+        scanHighlightPoints.value = null;
+        scanHighlightAt.value = null;
+      });
+    });
+    if (pts.length >= 4) {
+      var minX = 1.0, maxX = 0.0, minY = 1.0, maxY = 0.0;
+      for (var i = 0; i + 1 < pts.length; i += 2) {
+        if (pts[i] < minX) minX = pts[i];
+        if (pts[i] > maxX) maxX = pts[i];
+        if (pts[i + 1] < minY) minY = pts[i + 1];
+        if (pts[i + 1] > maxY) maxY = pts[i + 1];
+      }
+      final spanX = maxX - minX, spanY = maxY - minY;
+      final span = spanX > spanY ? spanX : spanY;
+      final zoom = currentZoom.value;
+      if (span < 0.22 && zoom < 2.9 && now.difference(_scanLastAutoZoom).inSeconds >= 2) {
+        _scanLastAutoZoom = now;
+        setZoom((zoom + 1).clamp(1.0, 3.0));
       }
     }
   }
 
-  /// Throttled scanner stats — publishes at ~4 Hz in one batch so the HUD is
+  /// Throttled scanner stats — publishes at ~1 Hz in one batch so the HUD is
   /// cheap even when zxing-cpp decodes every frame at 30 fps.
   void _accumulateScanFrame({required double analyzeMs, required bool success}) {
     _scanTotalFrames++;
@@ -957,7 +985,7 @@ class CameraStore {
     }
     final now = DateTime.now();
     final start = _scanFpsStart ??= now;
-    if (now.difference(_scanStatsPublishAt).inMilliseconds < 250) return;
+    if (now.difference(_scanStatsPublishAt).inMilliseconds < 1000) return;
     final dt = now.difference(start).inMicroseconds / 1e6;
     final fps = dt > 0 ? _scanWindowFrames / dt : 0.0;
     _scanWindowFrames = 0;
@@ -978,21 +1006,41 @@ class CameraStore {
     _accumulateScanFrame(analyzeMs: s.elapsedMillis, success: s.success);
   }
 
-  void _onAssistFrame(CameraFrame f) {
-    if (++_assistFrameCounter % 15 != 0) return;
-    final px = f.pixels;
-    if (px.isEmpty) return;
-    var sum = 0;
-    final step = px.length > 256 ? px.length ~/ 256 : 1;
-    var n = 0;
-    for (var i = 0; i < px.length; i += step) {
-      sum += px[i];
-      n++;
+  /// Low-light torch hint: grab one frame every 2 s instead of staying
+  /// subscribed to the per-frame stream on the UI isolate (that woke the UI
+  /// isolate for every camera frame just to read 256 bytes).
+  void _startAssistSampler() {
+    _assistTimer?.cancel();
+    _assistTimer = Timer.periodic(const Duration(seconds: 2), (_) => _sampleAssistFrame());
+    _sampleAssistFrame();
+  }
+
+  Future<void> _sampleAssistFrame() async {
+    if (_assistSampling) return;
+    final c = _scannerController;
+    if (c == null || !c.isInitialized) return;
+    _assistSampling = true;
+    try {
+      final f = await c.frameStream.first.timeout(const Duration(milliseconds: 700));
+      if (_disposed || _scannerController != c) return;
+      final px = f.pixels;
+      if (px.isEmpty) return;
+      var sum = 0;
+      final step = px.length > 256 ? px.length ~/ 256 : 1;
+      var n = 0;
+      for (var i = 0; i < px.length; i += step) {
+        sum += px[i];
+        n++;
+      }
+      if (n == 0) return;
+      final mean = sum / n;
+      final want = mean < 45 && !torch.value;
+      if (want != scanTorchHint.value) scanTorchHint.value = want;
+    } catch (_) {
+      // No frame within the timeout — try again on the next tick.
+    } finally {
+      _assistSampling = false;
     }
-    if (n == 0) return;
-    final mean = sum / n;
-    final want = mean < 45 && !torch.value;
-    if (want != scanTorchHint.value) scanTorchHint.value = want;
   }
 
   // ── Capture ─────────────────────────────────────────────────────────────────
@@ -1183,6 +1231,8 @@ class CameraStore {
     _disposed = true;
     _recordingTimer?.cancel();
     _scanResultTimer?.cancel();
+    _scanHighlightTimer?.cancel();
+    _assistTimer?.cancel();
     _detachSession();
     frameProcessor.value?.onDetach();
     activeController.value?.dispose();

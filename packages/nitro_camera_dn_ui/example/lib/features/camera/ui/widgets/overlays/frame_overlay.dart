@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dartnative/dartnative.dart' hide signal, Signal, effect, computed;
@@ -433,40 +432,17 @@ class _Corner extends StatelessWidget {
   }
 }
 
-class _ScanningBeam extends StatefulWidget {
+class _ScanningBeam extends StatelessWidget {
   const _ScanningBeam();
-  @override
-  State<_ScanningBeam> createState() => _ScanningBeamState();
-}
-
-class _ScanningBeamState extends State<_ScanningBeam> {
-  static const _stops = 4;
-  int _step = 0;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    // Step the beam in discrete positions instead of interpolating every
-    // frame: a continuous animation would repaint the whole scanner overlay
-    // at display refresh rate in DartNative.
-    _timer = Timer.periodic(const Duration(milliseconds: 450), (_) {
-      if (mounted) setState(() => _step = (_step + 1) % _stops);
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
+    // Static beam: animating this overlay in DartNative repaints the whole
+    // scanner UI every display frame, which is far more CPU than it's worth.
     return Positioned(
       left: 30,
       right: 30,
-      top: 20 + _step * (220 / (_stops - 1)),
+      top: 20,
       child: IgnorePointer(
         child: Container(
           height: 3,
@@ -550,52 +526,31 @@ class _QRResultCard extends StatelessWidget {
   }
 }
 
-class _PulsingChip extends StatefulWidget {
+class _PulsingChip extends StatelessWidget {
   const _PulsingChip({required this.label});
   final String label;
-  @override
-  State<_PulsingChip> createState() => _PulsingChipState();
-}
-
-class _PulsingChipState extends State<_PulsingChip> {
-  bool _dim = false;
-  Timer? _timer;
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 700), (_) {
-      if (mounted) setState(() => _dim = !_dim);
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: _dim ? 0.55 : 1.0,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.6),
-          borderRadius: const BorderRadius.all(Radius.circular(18)),
-          border: Border.all(color: AppColors.accent),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.flashlight_on_rounded, color: AppColors.accent, size: 15),
-            const SizedBox(width: 8),
-            Text(
-              widget.label,
-              style: const TextStyle(color: AppColors.accent, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1),
-            ),
-          ],
-        ),
+    // Static (no opacity pulse): avoids continuous overlay repaints in dark
+    // scenes while the torch suggestion is shown.
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.6),
+        borderRadius: const BorderRadius.all(Radius.circular(18)),
+        border: Border.all(color: AppColors.accent),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.flashlight_on_rounded, color: AppColors.accent, size: 15),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: const TextStyle(color: AppColors.accent, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1),
+          ),
+        ],
       ),
     );
   }

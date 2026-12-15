@@ -41,7 +41,11 @@ void main() {
     for (final v in clean.windowPoints!) {
       expect(v, inInclusiveRange(0.0, 1.0));
     }
-    final inv = scan(qrFrame('INVERTED-OK', inverted: true));
+    // Inverted codes are probed periodically; get detected within a few frames.
+    CodeResult? inv;
+    for (var i = 0; i < 4 && inv == null; i++) {
+      inv = scan(qrFrame('INVERTED-OK', inverted: true));
+    }
     expect(inv?.text, 'INVERTED-OK');
     expect(inv?.format, CodeFormat.qrCode);
   });
