@@ -440,14 +440,18 @@ class _ScanningBeam extends StatefulWidget {
 }
 
 class _ScanningBeamState extends State<_ScanningBeam> {
-  bool _down = false;
+  static const _stops = 4;
+  int _step = 0;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 1200), (_) {
-      if (mounted) setState(() => _down = !_down);
+    // Step the beam in discrete positions instead of interpolating every
+    // frame: a continuous animation would repaint the whole scanner overlay
+    // at display refresh rate in DartNative.
+    _timer = Timer.periodic(const Duration(milliseconds: 450), (_) {
+      if (mounted) setState(() => _step = (_step + 1) % _stops);
     });
   }
 
@@ -459,21 +463,21 @@ class _ScanningBeamState extends State<_ScanningBeam> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedPositioned(
-      duration: const Duration(milliseconds: 1200),
-      curve: Curves.easeInOut,
+    return Positioned(
       left: 30,
       right: 30,
-      top: _down ? 240 : 20,
-      child: Container(
-        height: 3,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.accent.withValues(alpha: 0),
-              AppColors.accent,
-              AppColors.accent.withValues(alpha: 0),
-            ],
+      top: 20 + _step * (220 / (_stops - 1)),
+      child: IgnorePointer(
+        child: Container(
+          height: 3,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                AppColors.accent.withValues(alpha: 0),
+                AppColors.accent,
+                AppColors.accent.withValues(alpha: 0),
+              ],
+            ),
           ),
         ),
       ),
@@ -559,7 +563,7 @@ class _PulsingChipState extends State<_PulsingChip> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 450), (_) {
+    _timer = Timer.periodic(const Duration(milliseconds: 700), (_) {
       if (mounted) setState(() => _dim = !_dim);
     });
   }
@@ -572,8 +576,7 @@ class _PulsingChipState extends State<_PulsingChip> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 450),
+    return Opacity(
       opacity: _dim ? 0.55 : 1.0,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),

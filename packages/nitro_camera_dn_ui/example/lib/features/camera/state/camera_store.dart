@@ -10,6 +10,7 @@ import 'package:signals_core/signals_core.dart';
 
 import '../../gallery/services/media_services.dart';
 import '../processors/frame_processor.dart';
+import '../processors/zxing_cpp_scan.dart';
 
 enum CameraStatus { closed, opening, closing, running, error }
 
@@ -130,10 +131,15 @@ class CameraStore {
   bool? _scannerOneShot;
   int _scannerEpoch = 0;
   Timer? _scanResultTimer;
-  int _scanWindowFrames = 0;
-  DateTime? _scanStatAt;
   DateTime _scanLastAutoZoom = DateTime.fromMillisecondsSinceEpoch(0);
   int _assistFrameCounter = 0;
+  // Throttled scanner stats (published ~4 Hz to keep the HUD cheap).
+  int _scanWindowFrames = 0;
+  int _scanTotalFrames = 0;
+  double _scanAnalyzeSmooth = 0;
+  double _scanHitSmooth = 0;
+  DateTime? _scanFpsStart;
+  DateTime _scanStatsPublishAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   // ── Internal ───────────────────────────────────────────────────────────────
   StreamSubscription<CameraSessionEvent>? _eventSub;
@@ -830,6 +836,7 @@ class CameraStore {
     final scanner = CodeScanner(
       kind: kind,
       mode: oneShot ? ScanMode.oneShot : ScanMode.continuous,
+      handler: zxingCppHandlerFor(kind),
     );
     try {
       await scanner.start(c.frameStream, direct: true);
@@ -875,9 +882,18 @@ class CameraStore {
     _scannerController = null;
     _scannerKind = null;
     _scannerOneShot = null;
+    _resetScanUiState();
+  }
+
+  void _resetScanUiState() {
     _scanWindowFrames = 0;
-    _scanStatAt = null;
+    _scanTotalFrames = 0;
+    _scanAnalyzeSmooth = 0;
+    _scanHitSmooth = 0;
+    _scanFpsStart = null;
+    _scanStatsPublishAt = DateTime.fromMillisecondsSinceEpoch(0);
     _assistFrameCounter = 0;
+    _scanLastAutoZoom = DateTime.fromMillisecondsSinceEpoch(0);
     lastScanResult.value = null;
     scanHighlightPoints.value = null;
     scanOneShotDone.value = false;
@@ -928,25 +944,38 @@ class CameraStore {
     }
   }
 
-  void _onScanStats(FrameProcessStats s) {
-    scanFrameCount.value++;
+  /// Throttled scanner stats — publishes at ~4 Hz in one batch so the HUD is
+  /// cheap even when zxing-cpp decodes every frame at 30 fps.
+  void _accumulateScanFrame({required double analyzeMs, required bool success}) {
+    _scanTotalFrames++;
     _scanWindowFrames++;
-    final now = DateTime.now();
-    final last = _scanStatAt;
-    if (last == null) {
-      _scanStatAt = now;
-    } else {
-      final dt = now.difference(last).inMicroseconds / 1e6;
-      if (dt >= 1.0) {
-        scanFps.value = _scanWindowFrames / dt;
-        _scanWindowFrames = 0;
-        _scanStatAt = now;
+    if (analyzeMs > 0) {
+      _scanAnalyzeSmooth = _scanAnalyzeSmooth == 0 ? analyzeMs : _scanAnalyzeSmooth * 0.8 + analyzeMs * 0.2;
+      if (success) {
+        _scanHitSmooth = _scanHitSmooth == 0 ? analyzeMs : _scanHitSmooth * 0.8 + analyzeMs * 0.2;
       }
     }
-    scanAnalyzeMs.value = scanAnalyzeMs.value == 0 ? s.elapsedMillis : scanAnalyzeMs.value * 0.8 + s.elapsedMillis * 0.2;
-    if (s.success) {
-      scanHitMs.value = scanHitMs.value == 0 ? s.elapsedMillis : scanHitMs.value * 0.8 + s.elapsedMillis * 0.2;
-    }
+    final now = DateTime.now();
+    final start = _scanFpsStart ??= now;
+    if (now.difference(_scanStatsPublishAt).inMilliseconds < 250) return;
+    final dt = now.difference(start).inMicroseconds / 1e6;
+    final fps = dt > 0 ? _scanWindowFrames / dt : 0.0;
+    _scanWindowFrames = 0;
+    _scanFpsStart = now;
+    _scanStatsPublishAt = now;
+    final frames = _scanTotalFrames;
+    final analyze = _scanAnalyzeSmooth;
+    final hit = _scanHitSmooth;
+    batch(() {
+      scanFps.value = fps;
+      scanFrameCount.value = frames;
+      scanAnalyzeMs.value = analyze;
+      scanHitMs.value = hit;
+    });
+  }
+
+  void _onScanStats(FrameProcessStats s) {
+    _accumulateScanFrame(analyzeMs: s.elapsedMillis, success: s.success);
   }
 
   void _onAssistFrame(CameraFrame f) {

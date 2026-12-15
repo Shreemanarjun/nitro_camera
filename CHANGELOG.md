@@ -11,6 +11,10 @@
 * DartNative example: full Flutter-example UI port (scanner overlay with live
   scanning, video recording/playback gallery, pro/manual controls, quick panel,
   settings sheet, filters, crops, info/share/delete/rotate/save).
+* DartNative example: scanner decodes with native zxing-cpp (`nitro_zxing`),
+  throttles the rare-format Dart fallback, batches HUD stats at ~4 Hz and
+  replaces continuous overlay animations with stepped updates, cutting
+  scanner CPU and UI-thread load.
 
 ## 0.0.6 - 2026-12-15
 

@@ -95,8 +95,7 @@ class _PulseDotState extends State<_PulseDot> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 400),
+    return Opacity(
       opacity: _dim ? 0.35 : 1.0,
       child: Container(
         width: 10,
