@@ -57,7 +57,7 @@ class BottomControls extends StatelessWidget {
                           },
                           child: Container(
                             alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            padding: const EdgeInsets.symmetric(horizontal: 22),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -65,16 +65,16 @@ class BottomControls extends StatelessWidget {
                                   m,
                                   style: TextStyle(
                                     color: mode == m ? AppColors.accent : AppColors.onSurfaceMuted,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: mode == m ? FontWeight.w700 : FontWeight.w600,
                                     fontSize: 13,
-                                    letterSpacing: 1.2,
+                                    letterSpacing: 1.4,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 AnimatedContainer(
                                   duration: AppMotion.normal,
                                   curve: AppMotion.curve,
-                                  width: mode == m ? 16 : 0,
+                                  width: mode == m ? 18 : 0,
                                   height: 2,
                                   decoration: const BoxDecoration(
                                     color: AppColors.accent,
@@ -104,24 +104,24 @@ class BottomControls extends StatelessWidget {
                         onTap: () => cameraStore.galleryOpen.value = true,
                         child: Upright(
                           child: Container(
-                            width: 50,
-                            height: 50,
+                            width: 52,
+                            height: 52,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceRaised,
+                              color: AppColors.surface,
                               shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.border, width: 2),
+                              border: Border.all(color: AppColors.border),
                               boxShadow: AppShadow.soft,
                             ),
                             child: lastCapturedPath != null && !isLastCapturedVideo && !lastCapturedPath.toLowerCase().endsWith('.mp4')
                                 ? ClipRRect(
-                                    borderRadius: const BorderRadius.all(Radius.circular(23)),
-                                    child: Image.file(File(lastCapturedPath), width: 50, height: 50, fit: BoxFit.cover),
+                                    borderRadius: const BorderRadius.all(Radius.circular(26)),
+                                    child: Image.file(File(lastCapturedPath), width: 52, height: 52, fit: BoxFit.cover),
                                   )
                                 : Icon(
                                     lastCapturedPath != null ? Icons.play_circle_rounded : Icons.photo_library_outlined,
-                                    color: lastCapturedPath != null ? Colors.white : Colors.white12,
-                                    size: lastCapturedPath != null ? 28 : 24,
+                                    color: lastCapturedPath != null ? Colors.white : AppColors.onSurfaceMuted,
+                                    size: lastCapturedPath != null ? 28 : 22,
                                   ),
                           ),
                         ),
@@ -221,19 +221,20 @@ class _FlipCameraButtonState extends State<_FlipCameraButton> {
           duration: const Duration(milliseconds: 200),
           opacity: widget.enabled ? 1.0 : 0.55,
           child: Container(
-            width: 50,
-            height: 50,
+            width: 52,
+            height: 52,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.1),
+              color: AppColors.surface,
               shape: BoxShape.circle,
+              border: Border.all(color: AppColors.border),
             ),
             child: Upright(
               child: AnimatedRotation(
                 turns: _turns,
                 duration: const Duration(milliseconds: 550),
                 curve: Curves.easeInOutCubic,
-                child: const Icon(Icons.sync_rounded, color: Colors.white, size: 28),
+                child: const Icon(Icons.sync_rounded, color: Colors.white, size: 26),
               ),
             ),
           ),

@@ -16,6 +16,10 @@
   stats at ~1 Hz, samples ambient luma periodically instead of subscribing to
   every frame on the UI isolate, and keeps overlay indicators static instead
   of continuously animating, cutting scanner CPU and UI-thread load.
+* DartNative example: UI polish informed by Inspicado camera references —
+  compact segmented lens/zoom dock, higher-contrast config caption and quick
+  settings, compact scanner telemetry, segmented scan-mode/format controls,
+  framing hint, and consistent glass capture buttons.
 
 ## 0.0.6 - 2026-12-15
 

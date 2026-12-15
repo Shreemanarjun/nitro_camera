@@ -31,9 +31,10 @@ class QuickPanel extends StatelessWidget {
         width: panelWidth,
         height: math.min(screen.height * 0.55, 450),
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.62),
+          color: AppColors.surfaceStrong,
           borderRadius: const BorderRadius.all(Radius.circular(20)),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          border: Border.all(color: AppColors.border),
+          boxShadow: AppShadow.raised,
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
@@ -82,7 +83,7 @@ class QuickPanel extends StatelessWidget {
                 );
               }),
 
-              const Divider(color: Color(0x14FFFFFF), height: 12),
+              const Divider(color: Color(0x1FFFFFFF), height: 12),
 
               // WHITE BALANCE presets.
               SignalBuilder(builder: (context) {
@@ -149,7 +150,7 @@ class QuickPanel extends StatelessWidget {
               }),
 
               const SizedBox(height: 4),
-              const Divider(color: Color(0x14FFFFFF), height: 12),
+              const Divider(color: Color(0x1FFFFFFF), height: 12),
 
               // ALL SETTINGS entry.
               GestureDetector(
@@ -170,9 +171,9 @@ class QuickPanel extends StatelessWidget {
                       Text(
                         'ALL SETTINGS',
                         style: TextStyle(
-                          color: Color(0xF2FFD60A),
+                          color: AppColors.accent,
                           fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 1.6,
                         ),
                       ),
@@ -203,16 +204,16 @@ class _PanelRow extends StatelessWidget {
             width: 82,
             child: Text(
               label,
-              style: const TextStyle(color: Colors.white38, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.4),
+              style: const TextStyle(color: AppColors.onSurfaceMuted, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.2),
             ),
           ),
           Expanded(
             child: Container(
               padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
+                color: AppColors.surfaceRaised,
                 borderRadius: const BorderRadius.all(Radius.circular(12)),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Row(
                 children: [
@@ -234,7 +235,7 @@ class _PanelRow extends StatelessWidget {
                           child: Text(
                             seg.text,
                             style: TextStyle(
-                              color: seg.selected ? Colors.black : Colors.white60,
+                              color: seg.selected ? AppColors.onAccent : AppColors.onSurfaceMuted,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.6,

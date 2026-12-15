@@ -400,11 +400,11 @@ class _ProPill extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
           height: ProStrip.kPillHeight,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
-            color: active ? AppColors.accent : Colors.black.withValues(alpha: 0.55),
+            color: active ? AppColors.accent : AppColors.surface,
             borderRadius: const BorderRadius.all(Radius.circular(16)),
-            border: Border.all(color: active ? AppColors.accent : Colors.white.withValues(alpha: 0.10)),
+            border: Border.all(color: active ? AppColors.accent : AppColors.border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -413,7 +413,7 @@ class _ProPill extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1),
+                style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.0),
               ),
             ],
           ),

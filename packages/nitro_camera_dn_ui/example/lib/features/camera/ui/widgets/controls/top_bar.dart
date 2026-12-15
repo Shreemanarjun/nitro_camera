@@ -42,9 +42,9 @@ class TopBar extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.40),
+            color: Colors.black.withValues(alpha: 0.55),
             borderRadius: const BorderRadius.all(Radius.circular(24)),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -146,19 +146,23 @@ class TopBar extends StatelessWidget {
         onTap: () => cameraStore.quickSettingsOpen.value = !open,
         child: GlassTooltip(
           message: 'Stream configuration',
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.42),
+              borderRadius: const BorderRadius.all(Radius.circular(12)),
+              border: Border.all(color: AppColors.border),
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   '$res · $fps',
                   style: const TextStyle(
-                    color: Colors.white70,
+                    color: AppColors.onSurfaceMuted,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: 1.6,
-                    shadows: [Shadow(color: Color(0xAA000000), blurRadius: 6, offset: Offset(0, 1))],
+                    letterSpacing: 1.4,
                   ),
                 ),
                 const SizedBox(width: 2),
@@ -168,8 +172,8 @@ class TopBar extends StatelessWidget {
                   curve: Curves.easeOutCubic,
                   child: Icon(
                     Icons.expand_more_rounded,
-                    size: 13,
-                    color: Colors.white.withValues(alpha: 0.45),
+                    size: 14,
+                    color: AppColors.onSurfaceMuted,
                   ),
                 ),
               ],
