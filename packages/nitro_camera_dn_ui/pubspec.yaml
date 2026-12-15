@@ -2,7 +2,7 @@ name: nitro_camera_dn_ui
 description: >-
   DartNative widgets for nitro_camera — a native CameraPreview view on top of
   the pure-Dart nitro_camera core.
-version: 0.0.6
+version: 0.0.7
 homepage: https://github.com/Shreemanarjun/nitro_camera
 repository: https://github.com/Shreemanarjun/nitro_camera/tree/main/packages/nitro_camera_dn_ui
 publish_to: none # DartNative packages resolve from the DartNative SDK / path.
@@ -12,7 +12,7 @@ environment:
 
 dependencies:
   dartnative: ^1.0.0
-  nitro_camera: ^0.0.6
+  nitro_camera: ^0.0.7
 
 dev_dependencies:
   lints: ^6.0.0
