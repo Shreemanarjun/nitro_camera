@@ -21,6 +21,13 @@
   settings, compact scanner telemetry, segmented scan-mode/format controls,
   framing hint, and consistent glass capture buttons.
 
+### Changed
+
+* Upgraded to Nitro 1.1.0 (`nitro` / `nitro_generator` 1.1.0): regenerated
+  Dart, C++, Kotlin, Swift and web bridges, updated native plugin registration
+  for lazy factories and packed-53 instance IDs, and refreshed `nitro_http`
+  to 0.0.12 in the example.
+
 ## 0.0.6 - 2026-12-15
 
 ### Breaking

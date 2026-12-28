@@ -48,7 +48,7 @@ dependencies:
   # zxing-cpp over FFI (react-native-nitro-zxing counterpart).
   nitro_zxing: ^0.0.4
   signals: ^7.1.0
-  nitro: ^0.9.3
+  nitro: ^1.1.0
   signals_flutter: ^7.1.0
   # media_kit replaces video_player (video_player_avfoundation is CocoaPods-only
   # and is fragile under the SPM-based iOS build).
@@ -61,7 +61,7 @@ dependencies:
   exif: ^3.3.0
   path: ^1.9.1
   get_thumbnail_video: ^0.7.3
-  nitro_http: ^0.0.9
+  nitro_http: ^0.0.12
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -77,7 +77,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   build_runner: ^2.15.1
-  nitro_generator: ^0.9.3
+  nitro_generator: ^1.1.0
   dart_code_linter: ^4.4.4
   zxing_lib: ^1.1.4
 
@@ -138,3 +138,7 @@ patrol:
 dependency_overrides:
   nitro_camera:
     path: ../
+  # Local sibling checkout upgraded to Nitro 1.1 (pub.dev nitro_zxing 0.0.4
+  # still constrains nitro to ^0.9.3).
+  nitro_zxing:
+    path: ../../nitro_zxing

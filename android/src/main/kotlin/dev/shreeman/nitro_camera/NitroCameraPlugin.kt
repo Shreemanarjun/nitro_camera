@@ -1,6 +1,7 @@
 package dev.shreeman.nitro_camera
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin
+import nitro.nitro_camera_module.NitroCameraJniBridge
 
 /**
  * Engine-attach entry point — loads the native library (firing JNI_OnLoad) and
@@ -18,6 +19,7 @@ class NitroCameraPlugin : FlutterPlugin {
     }
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        NitroCameraJniBridge.registerFactory({ NitroCameraImpl.shared(binding.applicationContext) }, binding.applicationContext)
         NitroCameraImpl.shared(binding.applicationContext)
     }
 

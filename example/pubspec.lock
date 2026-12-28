@@ -627,18 +627,18 @@ packages:
     dependency: "direct main"
     description:
       name: nitro
-      sha256: "478b7bf78c3a2f6a75a122b7996d85e3f675493d6a18d4f377299015d4da7ddd"
+      sha256: "2301862dbd2e510f9ae0cd2ec2e99e7fe4b532474735aaf11cb7a080669dfb4c"
       url: "https://pub.dev"
     source: hosted
-    version: "0.9.3"
+    version: "1.1.0"
   nitro_annotations:
     dependency: transitive
     description:
       name: nitro_annotations
-      sha256: "13afe25e7af4bebcbc3dfecdb8ff4a6731587b79751a89f4a0b27949532248c3"
+      sha256: "7d931ab1ba00aed729c18564db4a0f37dac83187f4f6c7e58951553cc365dec3"
       url: "https://pub.dev"
     source: hosted
-    version: "0.9.3"
+    version: "1.1.0"
   nitro_camera:
     dependency: "direct main"
     description:
@@ -657,25 +657,24 @@ packages:
     dependency: "direct dev"
     description:
       name: nitro_generator
-      sha256: "61c26b7efb42dd0d21177548122eba0f16391ff58c8a00506c457ad4a26392ba"
+      sha256: e1a6cc1ea0d7ff8844673b6ca9ec92955227edcd8dc966a0122367ca74400225
       url: "https://pub.dev"
     source: hosted
-    version: "0.9.3"
+    version: "1.1.0"
   nitro_http:
     dependency: "direct main"
     description:
       name: nitro_http
-      sha256: "0761075df83157da25d791c5ee2d53699b7f2fe450103a9910a15a005bfc71e9"
+      sha256: b7f3f2fcc75ce5c24579678e7dfb03de5c5bf11a5cbd1f1a9c25394311e1b8e3
       url: "https://pub.dev"
     source: hosted
-    version: "0.0.9"
+    version: "0.0.12"
   nitro_zxing:
     dependency: "direct main"
     description:
-      name: nitro_zxing
-      sha256: cf9cf016dfd39385a5b61f38d86a7f954649e7a427224b2f60820d10fb7a5fe1
-      url: "https://pub.dev"
-    source: hosted
+      path: "../../nitro_zxing"
+      relative: true
+    source: path
     version: "0.0.4"
   objective_c:
     dependency: transitive
@@ -1227,5 +1226,5 @@ packages:
     source: hosted
     version: "1.1.4"
 sdks:
-  dart: ">=3.13.4 <4.0.0"
+  dart: ">=3.13.0 <4.0.0"
   flutter: ">=3.47.0"
