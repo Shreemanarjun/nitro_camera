@@ -1,6 +1,19 @@
-plugins {
-    id "com.android.library"
-    id "org.jetbrains.kotlin.android"
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.11.1'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20'
+    }
+}
+
+apply plugin: 'com.android.library'
+
+// Flutter applies built-in Kotlin itself; DartNative's standalone wrapper does not.
+if (extensions.findByName("kotlin") == null) {
+    pluginManager.apply("org.jetbrains.kotlin.android")
 }
 
 group = "dev.shreeman.nitro_camera_dn_ui"
@@ -23,7 +36,8 @@ android {
 }
 
 dependencies {
-    // Both are provided by the app: the camera plugin and DartNative's runtime.
-    compileOnly project(":nitro_camera")
-    compileOnly project(":dartnative_android")
+    // DartNative's runtime; provided by the app. The nitro_camera core is
+    // resolved at runtime (see NitroCameraCore.kt) so this module builds as a
+    // standalone hosted artifact.
+    compileOnly project(':dartnative_android')
 }

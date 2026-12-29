@@ -5,7 +5,6 @@ description: >-
 version: 0.0.7
 homepage: https://github.com/Shreemanarjun/nitro_camera
 repository: https://github.com/Shreemanarjun/nitro_camera/tree/main/packages/nitro_camera_dn_ui
-publish_to: none # DartNative packages resolve from the DartNative SDK / path.
 
 environment:
   sdk: ^3.9.0-0

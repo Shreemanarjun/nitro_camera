@@ -4,6 +4,10 @@ DartNative widgets for [nitro_camera](https://pub.dev/packages/nitro_camera):
 a native `CameraPreview` on top of the pure-Dart core. Re-exports the core, so
 one import covers both:
 
+```sh
+dn pub add nitro_camera_dn_ui
+```
+
 ```dart
 import 'package:nitro_camera_dn_ui/nitro_camera_dn_ui.dart';
 ```
