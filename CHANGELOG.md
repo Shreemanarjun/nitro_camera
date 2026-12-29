@@ -27,6 +27,9 @@
   Dart, C++, Kotlin, Swift and web bridges, updated native plugin registration
   for lazy factories and packed-53 instance IDs, and refreshed `nitro_http`
   to 0.0.12 in the example.
+* DartNative publishing: self-contained Android Gradle module, iOS
+  implementation-provider registration without the Flutter plugin shell,
+  aligned iOS 15 floor, and a DartNative setup section in the README.
 
 ## 0.0.6 - 2026-12-15
 

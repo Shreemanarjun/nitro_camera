@@ -31,6 +31,7 @@ migrate_working_dir/
 .flutter-plugins-dependencies
 /build/
 /coverage/
+/dist/
 
 # Internal working documents (local-only; also excluded from pub via .pubignore)
 PLAN.md

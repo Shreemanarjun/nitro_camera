@@ -19,7 +19,7 @@ A new Flutter FFI plugin project.
   # `../src/*` so that the C sources can be shared among all target platforms.
   s.source           = { :path => '.' }
   s.source_files = 'Classes/**/*'
-  s.platform = :ios, '13.0'
+  s.platform = :ios, '15.0'
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',

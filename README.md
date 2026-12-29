@@ -50,9 +50,35 @@ Flutter apps import `package:nitro_camera_flutter_ui/nitro_camera_flutter_ui.dar
 `package:nitro_camera_dn_ui/nitro_camera_dn_ui.dart`. Requires Dart 3.7+ (Flutter 3.29+
 for the Flutter UI package).
 
+
+### DartNative setup
+
+`nitro_camera` is pure Dart and works under DartNative on Android and iOS.
+Add the DartNative host packages plus the core, and `nitro_camera_dn_ui` for
+a native `CameraPreview` widget:
+
+```yaml
+dependencies:
+  dartnative: ^1.0.0
+  dartnative_ios: ^1.0.0
+  dartnative_android: ^1.0.0
+  nitro: ^1.1.0
+  nitro_camera: ^0.0.7
+  nitro_camera_dn_ui: ^0.0.7
+```
+
+```dart
+import 'package:nitro_camera_dn_ui/nitro_camera_dn_ui.dart';
+```
+
+DartNative uses permissions, camera sessions and capture through the same
+`CameraController`; `CameraPreview` is Android/iOS native preview only. Flutter
+apps should use `nitro_camera_flutter_ui` instead. See the
+[DartNative example](packages/nitro_camera_dn_ui/example) for a complete app.
+
 ### 2. iOS setup
 
-Requires **iOS 13.0+**. Add usage descriptions to `ios/Runner/Info.plist`:
+Requires **iOS 15.0+**. Add usage descriptions to `ios/Runner/Info.plist`:
 
 ```xml
 <key>NSCameraUsageDescription</key>
