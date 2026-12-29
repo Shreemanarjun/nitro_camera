@@ -1,3 +1,8 @@
+## 0.0.8
+
+* Declares `nitro_camera` on dartpub.dev so DartNative apps resolve the core
+  from the registry instead of pub.dev.
+
 ## 0.0.7
 
 * Requires `nitro_camera ^0.0.7`.

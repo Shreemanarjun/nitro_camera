@@ -64,7 +64,7 @@ dependencies:
   dartnative_android: ^1.0.0
   nitro: ^1.1.0
   nitro_camera: ^0.0.7
-  nitro_camera_dn_ui: ^0.0.7
+  nitro_camera_dn_ui: ^0.0.8
 ```
 
 ```dart
