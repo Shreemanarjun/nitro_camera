@@ -56,6 +56,18 @@ android {
     }
 }
 
+// Kotlin's incremental cache can lose classes when the pub cache path changes
+// between package versions (an app upgrading 0.0.5 -> 0.0.7 failed with
+// Unresolved reference PhotoOutput in CameraSession). This module is small:
+// compile it from scratch so upgrades never reuse stale per-path outputs.
+gradle.projectsEvaluated {
+    tasks.configureEach {
+        if (it.name.startsWith('compile') && it.name.endsWith('Kotlin') && it.hasProperty('incremental')) {
+            it.incremental = false
+        }
+    }
+}
+
 dependencies {
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3"
