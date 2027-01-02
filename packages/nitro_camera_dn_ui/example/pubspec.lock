@@ -286,14 +286,14 @@ packages:
       path: "../../.."
       relative: true
     source: path
-    version: "0.0.7"
+    version: "0.0.8"
   nitro_camera_dn_ui:
     dependency: "direct main"
     description:
       path: ".."
       relative: true
     source: path
-    version: "0.0.8"
+    version: "0.0.9"
   nitro_zxing:
     dependency: "direct main"
     description:

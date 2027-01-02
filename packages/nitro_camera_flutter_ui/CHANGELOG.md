@@ -1,3 +1,7 @@
+## 0.0.8
+
+* Requires `nitro_camera ^0.0.8`.
+
 ## 0.0.7
 
 * Requires `nitro_camera ^0.0.7` (Android preview aspect crop + recorder timestamp fixes in core).

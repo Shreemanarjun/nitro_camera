@@ -13,7 +13,7 @@ PODS:
   - GCDWebServer (3.5.4):
     - GCDWebServer/Core (= 3.5.4)
   - GCDWebServer/Core (3.5.4)
-  - nitro_camera_dn_ui (0.0.8)
+  - nitro_camera_dn_ui (0.0.9)
   - PINCache (3.0.4):
     - PINCache/Arc-exception-safe (= 3.0.4)
     - PINCache/Core (= 3.0.4)
@@ -62,7 +62,7 @@ SPEC CHECKSUMS:
   DartNativeCore: 225e49d9e35e234bcadc6b81586fc4275a1006ee
   FlexLayout: ea94491c923485f7f28891cb5b10245d22df380b
   GCDWebServer: 2c156a56c8226e2d5c0c3f208a3621ccffbe3ce4
-  nitro_camera_dn_ui: b680f5bc553be29cac13aa22f248c54131d43914
+  nitro_camera_dn_ui: 932ee2c7cbe4ccae929e29fcbca9e1db0efafc7f
   PINCache: d9a87a0ff397acffe9e2f0db972ac14680441158
   PINOperation: fb563bcc9c32c26d6c78aaff967d405aa2ee74a7
 

@@ -1,3 +1,14 @@
+## 0.0.8 - 2027-01-02
+
+* Android: compile the plugin's Kotlin sources without incremental caching so
+  upgrading from an older package version (for example 0.0.5 -> 0.0.7) no
+  longer fails with `Unresolved reference 'PhotoOutput'` in `CameraSession.kt`.
+* Android: apply Kotlin only when Flutter has not already supplied it, removing
+  Flutter's plugin-applies-KGP warning while keeping DartNative's standalone
+  publish build working.
+* Added an Android consumer upgrade regression test
+  (`tool/android_consumer_test.sh`) and Gradle configuration checks.
+
 ## 0.0.7 - 2026-12-15
 
 ### Fixed

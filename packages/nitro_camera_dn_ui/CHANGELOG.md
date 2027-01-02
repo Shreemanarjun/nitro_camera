@@ -1,3 +1,7 @@
+## 0.0.9 - 2027-01-02
+
+* Requires `nitro_camera ^0.0.8` (Android upgrade fix and Gradle Kotlin cleanup).
+
 ## 0.0.8
 
 * Declares `nitro_camera` on dartpub.dev so DartNative apps resolve the core

@@ -40,8 +40,8 @@ Three packages:
 
 ```yaml
 dependencies:
-  nitro_camera_flutter_ui: ^0.0.7   # Flutter apps
-  # nitro_camera: ^0.0.7    # Dart-only / DartNative: core only
+  nitro_camera_flutter_ui: ^0.0.8   # Flutter apps
+  # nitro_camera: ^0.0.8    # Dart-only / DartNative: core only
   # nitro_camera_dn_ui:     # DartNative apps: native CameraPreview widget
 ```
 
@@ -63,8 +63,8 @@ dependencies:
   dartnative_ios: ^1.0.0
   dartnative_android: ^1.0.0
   nitro: ^1.1.0
-  nitro_camera: ^0.0.7
-  nitro_camera_dn_ui: ^0.0.8
+  nitro_camera: ^0.0.8
+  nitro_camera_dn_ui: ^0.0.9
 ```
 
 ```dart
