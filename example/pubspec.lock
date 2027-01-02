@@ -652,7 +652,7 @@ packages:
       path: "../packages/nitro_camera_flutter_ui"
       relative: true
     source: path
-    version: "0.0.8"
+    version: "0.0.9"
   nitro_generator:
     dependency: "direct dev"
     description:

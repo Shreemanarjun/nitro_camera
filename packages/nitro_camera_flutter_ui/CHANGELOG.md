@@ -1,3 +1,7 @@
+## 0.0.9
+
+* Version aligned with `nitro_camera_dn_ui`; requires `nitro_camera ^0.0.8`.
+
 ## 0.0.8
 
 * Requires `nitro_camera ^0.0.8`.
