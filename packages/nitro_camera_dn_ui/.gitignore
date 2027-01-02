@@ -2,3 +2,5 @@
 build/
 dist/
 pubspec.lock
+# The example lock is committed for reproducible DartNative example builds.
+!example/pubspec.lock
